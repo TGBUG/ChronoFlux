@@ -8,7 +8,7 @@
 
 | Minecraft | Branch | Version | Java | Status |
 |---|---|---|---|---|
-| **26.3** | `main` | **2.1.0+26.3** | 25 | tested (server + client) |
+| **26.3** | `main` | **2.1.0+26.3** | 25 | server tested; client HUD/YACL tested on 2.0.0 |
 | **1.21.1** | `1.21.1` | **1.2.0** | 21 | tested |
 
 Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be made compatible by editing `fabric.mod.json`; it must be recompiled against 26.3 (Mojang names / Java 25).
