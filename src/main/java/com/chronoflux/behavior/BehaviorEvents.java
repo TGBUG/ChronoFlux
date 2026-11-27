@@ -9,10 +9,11 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 
 /** Registers all server-side behaviour taps that feed the sampling windows. */
 public final class BehaviorEvents {
@@ -21,44 +22,44 @@ public final class BehaviorEvents {
 
     public static void register(ChronoFluxRuntime runtime) {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
-            if (player instanceof ServerPlayer serverPlayer) {
+            if (player instanceof ServerPlayerEntity serverPlayer) {
                 runtime.record(serverPlayer, ActionType.MINE, 1.0);
             }
         });
 
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (player instanceof ServerPlayer serverPlayer && entity instanceof LivingEntity) {
+            if (player instanceof ServerPlayerEntity serverPlayer && entity instanceof LivingEntity) {
                 runtime.record(serverPlayer, ActionType.ATTACK, 1.0);
             }
-            return InteractionResult.PASS;
+            return ActionResult.PASS;
         });
 
         UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (player instanceof ServerPlayer serverPlayer && hand == InteractionHand.MAIN_HAND) {
+            if (player instanceof ServerPlayerEntity serverPlayer && hand == Hand.MAIN_HAND) {
                 runtime.record(serverPlayer, ActionType.INTERACT, 1.0);
             }
-            return InteractionResult.PASS;
+            return ActionResult.PASS;
         });
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (player instanceof ServerPlayer serverPlayer && hand == InteractionHand.MAIN_HAND) {
+            if (player instanceof ServerPlayerEntity serverPlayer && hand == Hand.MAIN_HAND) {
                 runtime.record(serverPlayer, ActionType.INTERACT, 1.0);
             }
-            return InteractionResult.PASS;
+            return ActionResult.PASS;
         });
 
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
-            if (entity instanceof ServerPlayer serverPlayer && damageTaken > 0.0F) {
+            if (entity instanceof ServerPlayerEntity serverPlayer && damageTaken > 0.0F) {
                 runtime.record(serverPlayer, ActionType.HURT, 1.0);
             }
         });
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayer serverPlayer) {
+            if (entity instanceof ServerPlayerEntity serverPlayer) {
                 runtime.record(serverPlayer, ActionType.DEATH, 1.0);
                 return;
             }
-            if (source.getEntity() instanceof ServerPlayer killer) {
+            if (source.getAttacker() instanceof ServerPlayerEntity killer) {
                 runtime.record(killer, ActionType.KILL, 1.0);
             }
         });

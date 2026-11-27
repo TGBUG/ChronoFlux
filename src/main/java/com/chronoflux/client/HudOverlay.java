@@ -1,11 +1,11 @@
 package com.chronoflux.client;
 
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.network.chat.Component;
-import org.joml.Matrix3x2fStack;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.text.Text;
 
 import java.util.Locale;
 
@@ -24,28 +24,28 @@ public final class HudOverlay {
     private HudOverlay() {
     }
 
-    public static void render(GuiGraphicsExtractor context, DeltaTracker deltaTracker) {
+    public static void render(DrawContext context, RenderTickCounter tickCounter) {
         ClientConfig config = ClientSettings.config();
         if (!config.hudEnabled) {
             return;
         }
-        Minecraft client = Minecraft.getInstance();
-        if (client == null || client.gui == null || client.gui.hud.isHidden() || client.font == null) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.options.hudHidden || client.textRenderer == null) {
             return;
         }
         boolean hasData = ClientSpeedState.hasData;
         boolean showHint = !hasData && config.showUnavailableHint
-            && client.getCurrentServer() != null && !ClientSpeedState.serverHasMod;
+            && client.getCurrentServerEntry() != null && !ClientSpeedState.serverHasMod;
         if (!hasData && !showHint) {
             return;
         }
 
-        Font font = client.font;
+        TextRenderer font = client.textRenderer;
         float scale = (float) (config.scale <= 0.01 ? 1.0 : config.scale);
-        Matrix3x2fStack pose = context.pose();
-        pose.pushMatrix();
-        pose.translate(config.x, config.y);
-        pose.scale(scale, scale);
+        MatrixStack matrices = context.getMatrices();
+        matrices.push();
+        matrices.translate(config.x, config.y, 0.0F);
+        matrices.scale(scale, scale, 1.0F);
         try {
             if (showHint) {
                 drawHint(context, font, config);
@@ -53,11 +53,11 @@ public final class HudOverlay {
                 drawSpeeds(context, font, config);
             }
         } finally {
-            pose.popMatrix();
+            matrices.pop();
         }
     }
 
-    private static void drawSpeeds(GuiGraphicsExtractor context, Font font, ClientConfig config) {
+    private static void drawSpeeds(DrawContext context, TextRenderer font, ClientConfig config) {
         int lineCount = (config.showTitle ? 1 : 0) + 3;
         int width = PANEL_WIDTH;
         int height = lineCount * LINE_HEIGHT + 4;
@@ -65,11 +65,11 @@ public final class HudOverlay {
 
         int y = 0;
         if (config.showTitle) {
-            context.text(font, Component.translatable("chronoflux.hud.title"), 0, y, TITLE, config.textShadow);
+            context.drawText(font, Text.translatable("chronoflux.hud.title"), 0, y, TITLE, config.textShadow);
             if (!ClientSpeedState.enabled) {
-                context.text(font, Component.translatable("chronoflux.hud.disabled"), 62, y, MUTED, config.textShadow);
+                context.drawText(font, Text.translatable("chronoflux.hud.disabled"), 62, y, MUTED, config.textShadow);
             } else if (!ClientSpeedState.active) {
-                context.text(font, Component.translatable("chronoflux.hud.idle"), 62, y, MUTED, config.textShadow);
+                context.drawText(font, Text.translatable("chronoflux.hud.idle"), 62, y, MUTED, config.textShadow);
             }
             y += LINE_HEIGHT;
         }
@@ -84,36 +84,36 @@ public final class HudOverlay {
             ClientSpeedState.world, ClientSpeedState.targetWorld);
     }
 
-    private static void drawHint(GuiGraphicsExtractor context, Font font, ClientConfig config) {
+    private static void drawHint(DrawContext context, TextRenderer font, ClientConfig config) {
         int width = PANEL_WIDTH;
         int height = LINE_HEIGHT * 2 + 4;
         drawBackground(context, config, width, height);
         int y = 0;
         if (config.showTitle) {
-            context.text(font, Component.translatable("chronoflux.hud.title"), 0, y, TITLE, config.textShadow);
+            context.drawText(font, Text.translatable("chronoflux.hud.title"), 0, y, TITLE, config.textShadow);
             y += LINE_HEIGHT;
         }
-        Component line = Component.translatable("chronoflux.hud.no_server");
-        context.text(font, line, 0, y, SLOW, config.textShadow);
+        String line = Text.translatable("chronoflux.hud.no_server").getString();
+        context.drawText(font, Text.literal(line), 0, y, SLOW, config.textShadow);
     }
 
-    private static void drawBackground(GuiGraphicsExtractor context, ClientConfig config, int width, int height) {
+    private static void drawBackground(DrawContext context, ClientConfig config, int width, int height) {
         int alpha = ((int) Math.round(config.backgroundOpacity * 255.0)) << 24;
         context.fill(-4, -4, width, height, alpha);
         if (config.showBorder) {
-            context.outline(-4, -4, width + 4, height + 4, 0x50FFFFFF);
+            context.drawBorder(-4, -4, width + 4, height + 4, 0x50FFFFFF);
         }
     }
 
-    private static void drawDomain(GuiGraphicsExtractor context, Font font, ClientConfig config, int y,
+    private static void drawDomain(DrawContext context, TextRenderer font, ClientConfig config, int y,
                                    String labelKey, float value, float target) {
         int color = value > 1.0005F ? FAST : value < 0.9995F ? SLOW : NEUTRAL;
         String format = "%." + config.decimals + "f";
-        context.text(font, Component.translatable(labelKey), 0, y, LABEL, config.textShadow);
-        context.text(font, Component.literal(String.format(Locale.ROOT, format + "x", value)),
+        context.drawText(font, Text.translatable(labelKey), 0, y, LABEL, config.textShadow);
+        context.drawText(font, Text.literal(String.format(Locale.ROOT, format + "x", value)),
             48, y, color, config.textShadow);
         if (config.showTargets && Math.abs(target - value) > 0.015F) {
-            context.text(font, Component.literal(String.format(Locale.ROOT, "> " + format + "x", target)),
+            context.drawText(font, Text.literal(String.format(Locale.ROOT, "> " + format + "x", target)),
                 88, y, MUTED, config.textShadow);
         }
     }

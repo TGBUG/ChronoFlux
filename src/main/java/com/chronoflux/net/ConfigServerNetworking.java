@@ -6,9 +6,7 @@ import com.chronoflux.config.ChronoConfig;
 import com.chronoflux.config.ConfigJson;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /** Server side of the optional YACL config sync (also usable without YACL). */
 public final class ConfigServerNetworking {
@@ -29,19 +27,14 @@ public final class ConfigServerNetworking {
             handleSave(context.player(), payload.json()));
     }
 
-    private static boolean canEdit(ServerPlayer player, ChronoConfig config) {
-        return player.permissions().hasPermission(
-            new Permission.HasCommandLevel(PermissionLevel.byId(config.commands.permissionLevel)));
-    }
-
-    private static void handleSave(ServerPlayer player, String json) {
+    private static void handleSave(ServerPlayerEntity player, String json) {
         ChronoFluxRuntime runtime = ChronoFlux.runtime();
         if (runtime == null) {
             sendCurrent(player, "ChronoFlux 时序流 is not available on this server.", true);
             return;
         }
         ChronoConfig current = runtime.config();
-        if (!canEdit(player, current)) {
+        if (!player.hasPermissionLevel(current.commands.permissionLevel)) {
             sendCurrent(player, "You do not have permission to change the ChronoFlux 时序流 config.", true);
             return;
         }
@@ -49,7 +42,7 @@ public final class ConfigServerNetworking {
             ChronoConfig incoming = ConfigJson.fromJson(json);
             runtime.applyExternalConfig(incoming);
             // Everyone gets the fresh config (and HUD state); only the sender gets a toast.
-            broadcast(runtime.server(), "", false);
+            broadcast(player.getServer(), "", false);
             sendCurrent(player, "saved", false);
             ChronoFlux.LOGGER.info("[ChronoFlux 时序流] {} updated the config via the GUI", player.getName().getString());
         } catch (RuntimeException e) {
@@ -58,14 +51,14 @@ public final class ConfigServerNetworking {
         }
     }
 
-    public static void sendCurrent(ServerPlayer player, String message, boolean error) {
+    public static void sendCurrent(ServerPlayerEntity player, String message, boolean error) {
         if (player == null || !ServerPlayNetworking.canSend(player, ConfigSyncPayload.ID)) {
             return;
         }
         ChronoConfig config = ChronoFlux.runtime() != null
             ? ChronoFlux.runtime().config()
             : ChronoFlux.configManager().config();
-        boolean canEdit = canEdit(player, config);
+        boolean canEdit = player.hasPermissionLevel(config.commands.permissionLevel);
         String safeMessage = message == null ? "" : message;
         if (safeMessage.length() > ConfigSyncPayload.MAX_MESSAGE_LENGTH) {
             safeMessage = safeMessage.substring(0, ConfigSyncPayload.MAX_MESSAGE_LENGTH);
@@ -78,7 +71,7 @@ public final class ConfigServerNetworking {
         if (server == null) {
             return;
         }
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             sendCurrent(player, message, error);
         }
     }

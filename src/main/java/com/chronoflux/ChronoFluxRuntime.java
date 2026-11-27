@@ -11,20 +11,17 @@ import com.chronoflux.core.SlidingWindow;
 import com.chronoflux.core.SpeedEngine;
 import com.chronoflux.net.SpeedStatePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.clock.ServerClockManager;
-import net.minecraft.world.clock.WorldClock;
-import net.minecraft.world.clock.WorldClocks;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.ticks.ScheduledTick;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.tick.OrderedTick;
+
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +41,7 @@ public final class ChronoFluxRuntime {
     private final ConfigManager configManager;
     private final SpeedEngine engine = new SpeedEngine();
     private final Map<UUID, PlayerState> playerStates = new java.util.HashMap<>();
+    private final Map<ServerWorld, Double> dayAccumulators = new IdentityHashMap<>();
     private final double[] lastRates = new double[ACTION_COUNT];
     private final double[] syntheticRates = new double[ACTION_COUNT];
     private final double[] forced = {Double.NaN, Double.NaN, Double.NaN};
@@ -55,9 +53,6 @@ public final class ChronoFluxRuntime {
     private long syntheticUntilTick = Long.MIN_VALUE;
     private long forcedUntilTick = Long.MIN_VALUE;
     private long currentGameTime;
-    private ServerClockManager clockManager;
-    private Holder<WorldClock> overworldClock;
-    private float appliedClockRate = 1.0F;
 
     private int entitySteps = 1;
     private int blockSteps = 1;
@@ -79,24 +74,19 @@ public final class ChronoFluxRuntime {
         this.blockSteps = 1;
         this.entityAccumulator = 0.0;
         this.blockAccumulator = 0.0;
-        this.currentGameTime = server.overworld().getGameTime();
-        this.clockManager = (ServerClockManager) server.overworld().clockManager();
-        this.overworldClock = server.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK)
-            .getOrThrow(WorldClocks.OVERWORLD);
-        this.setClockRate(1.0);
+        this.currentGameTime = server.getOverworld().getTime();
         this.engine.reset();
         this.playerStates.clear();
+        this.dayAccumulators.clear();
         ChronoFlux.LOGGER.info("[ChronoFlux 时序流] Attached to server (window {} ticks, eval every {} ticks, aggregation {})",
             config().sampling.windowTicks, config().sampling.evaluateEveryTicks, config().aggregationMode());
     }
 
     public void onServerStopping(MinecraftServer server) {
-        this.setClockRate(1.0);
         this.server = null;
         this.serverThread = null;
-        this.clockManager = null;
-        this.overworldClock = null;
         this.playerStates.clear();
+        this.dayAccumulators.clear();
         this.engine.reset();
         this.entitySteps = 1;
         this.blockSteps = 1;
@@ -154,6 +144,7 @@ public final class ChronoFluxRuntime {
         blockAccumulator = 0.0;
         if (server != null) {
             playerStates.clear();
+            dayAccumulators.clear();
         }
     }
 
@@ -163,7 +154,6 @@ public final class ChronoFluxRuntime {
 
     // ------------------------------------------------------------------ action presets / 时序码
 
-    /** Exports only the 18 action settings as a compact, checksummed 时序码. */
     public String exportActionCode() {
         ChronoConfig config = config();
         int count = ActionType.ALL.length;
@@ -182,7 +172,6 @@ public final class ChronoFluxRuntime {
         return ActionCodec.encode(enabled, coefficients);
     }
 
-    /** Replaces the action block from a 时序码, leaving sampling/limits/domains intact. */
     public int importActionCode(String code) {
         ActionCodec.Decoded decoded = ActionCodec.decode(code);
         applyDecodedActions(decoded);
@@ -194,7 +183,6 @@ public final class ChronoFluxRuntime {
         return code.trim().length();
     }
 
-    /** Saves the current action block into one of the four local slots (0-based). */
     public boolean saveActionSlot(int index) {
         if (index < 0 || index >= 4) {
             return false;
@@ -207,7 +195,6 @@ public final class ChronoFluxRuntime {
         return true;
     }
 
-    /** Loads a saved slot (0-based). Empty slots return false. */
     public boolean loadActionSlot(int index) {
         if (index < 0 || index >= 4) {
             return false;
@@ -233,7 +220,6 @@ public final class ChronoFluxRuntime {
         return true;
     }
 
-    /** Cycles to the next non-empty slot, starting at slot 1. Returns 1-based slot or -1. */
     public int cycleActionSlot() {
         ChronoConfig config = config();
         int start = config.activeActionSlot;
@@ -312,7 +298,6 @@ public final class ChronoFluxRuntime {
 
         engine.smooth(config.smoothing.halfLifeTicks);
         updateSteps(config);
-        updateClock(config);
         expireOverrides();
 
         if (tick - lastSyncTick >= 10) {
@@ -323,10 +308,10 @@ public final class ChronoFluxRuntime {
 
     private void samplePlayers() {
         ChronoConfig config = config();
-        List<ServerPlayer> online = server.getPlayerList().getPlayers();
+        List<ServerPlayerEntity> online = server.getPlayerManager().getPlayerList();
         Set<UUID> seen = new HashSet<>(online.size() * 2);
-        for (ServerPlayer player : online) {
-            UUID uuid = player.getUUID();
+        for (ServerPlayerEntity player : online) {
+            UUID uuid = player.getUuid();
             seen.add(uuid);
             PlayerState state = playerStates.get(uuid);
             if (state == null) {
@@ -376,7 +361,7 @@ public final class ChronoFluxRuntime {
     }
 
     private boolean hasPlayers() {
-        return server != null && !server.getPlayerList().getPlayers().isEmpty();
+        return server != null && !server.getPlayerManager().getPlayerList().isEmpty();
     }
 
     private void updateSteps(ChronoConfig config) {
@@ -435,13 +420,13 @@ public final class ChronoFluxRuntime {
             return false;
         }
         if (!config().domainOptions.entity.affectPlayers) {
-            if (entity instanceof Player) {
+            if (entity instanceof PlayerEntity) {
                 return false;
             }
             // Do not freeze or double-tick a vehicle carrying a player: the passenger's
             // tickRiding is part of the vehicle tick, and skipping it would break riding.
-            for (Entity passenger : entity.getPassengers()) {
-                if (passenger instanceof Player) {
+            for (Entity passenger : entity.getPassengerList()) {
+                if (passenger instanceof PlayerEntity) {
                     return false;
                 }
             }
@@ -471,29 +456,26 @@ public final class ChronoFluxRuntime {
         }
     }
 
-    private void updateClock(ChronoConfig config) {
-        boolean active = config.enabled
-            && config.domainOptions.world.dayNight
-            && (!config.domainOptions.onlyWhenPlayersOnline || hasPlayers());
-        double desired = active ? effectiveMultiplier(Domain.WORLD) : 1.0;
-        if (Math.abs(desired - appliedClockRate) > 0.001) {
-            setClockRate(desired);
+    /** Advances the per-world day/night accumulator and returns the day-time delta for this tick. */
+    public long scaleDayDelta(ServerWorld world, long vanillaDelta) {
+        ChronoConfig config = config();
+        if (!config.domainOptions.world.dayNight || vanillaDelta != 1) {
+            dayAccumulators.remove(world);
+            return vanillaDelta;
         }
-    }
-
-    private void setClockRate(double rate) {
-        if (clockManager == null || overworldClock == null) {
-            return;
+        double multiplier = effectiveMultiplier(Domain.WORLD);
+        if (multiplier == 1.0) {
+            dayAccumulators.put(world, 0.0);
+            return 1;
         }
-        clockManager.setRate(overworldClock, (float) rate);
-        appliedClockRate = (float) rate;
-        if (server != null) {
-            server.getPlayerList().broadcastAll(clockManager.createFullSyncPacket());
-        }
+        double accumulator = dayAccumulators.getOrDefault(world, 0.0) + multiplier;
+        long steps = (long) Math.floor(accumulator);
+        dayAccumulators.put(world, accumulator - steps);
+        return steps;
     }
 
     /** Scales the delay of a freshly scheduled block/fluid tick so redstone and fluids follow the block domain. */
-    public <T> ScheduledTick<T> scaleScheduledTick(ScheduledTick<T> orderedTick) {
+    public <T> OrderedTick<T> scaleScheduledTick(OrderedTick<T> orderedTick) {
         if (!isServerThread()) {
             return orderedTick;
         }
@@ -518,30 +500,30 @@ public final class ChronoFluxRuntime {
         if (scaled == delay) {
             return orderedTick;
         }
-        return new ScheduledTick<>(orderedTick.type(), orderedTick.pos(), now + scaled,
+        return new OrderedTick<>(orderedTick.type(), orderedTick.pos(), now + scaled,
             orderedTick.priority(), orderedTick.subTickOrder());
     }
 
     // ------------------------------------------------------------------ recording
 
     /** Records one observed player action for the current sampling tick. */
-    public void record(ServerPlayer player, ActionType action, double amount) {
+    public void record(ServerPlayerEntity player, ActionType action, double amount) {
         if (server == null || !isServerThread() || amount <= 0.0) {
             return;
         }
-        PlayerState state = playerStates.get(player.getUUID());
+        PlayerState state = playerStates.get(player.getUuid());
         if (state == null) {
             state = new PlayerState(config().sampling.windowTicks);
-            playerStates.put(player.getUUID(), state);
+            playerStates.put(player.getUuid(), state);
         }
         state.pending[action.ordinal()] += amount;
     }
 
-    public void onPlayerJoin(ServerPlayer player) {
+    public void onPlayerJoin(ServerPlayerEntity player) {
         if (server == null) {
             return;
         }
-        playerStates.putIfAbsent(player.getUUID(), new PlayerState(config().sampling.windowTicks));
+        playerStates.putIfAbsent(player.getUuid(), new PlayerState(config().sampling.windowTicks));
         syncTo(player);
     }
 
@@ -588,14 +570,14 @@ public final class ChronoFluxRuntime {
             return;
         }
         SpeedStatePayload payload = buildPayload();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
             if (ServerPlayNetworking.canSend(player, SpeedStatePayload.ID)) {
                 ServerPlayNetworking.send(player, payload);
             }
         }
     }
 
-    public void syncTo(ServerPlayer player) {
+    public void syncTo(ServerPlayerEntity player) {
         if (player != null && ServerPlayNetworking.canSend(player, SpeedStatePayload.ID)) {
             ServerPlayNetworking.send(player, buildPayload());
         }
@@ -623,22 +605,22 @@ public final class ChronoFluxRuntime {
         private final SlidingWindow window;
         private final double[] pending = new double[ACTION_COUNT];
         private final double[] scratch = new double[ACTION_COUNT];
-        private Vec3 lastPos;
+        private Vec3d lastPos;
         private boolean lastOnGround;
         private boolean lastSleeping;
-        private ServerLevel lastWorld;
+        private ServerWorld lastWorld;
 
         private PlayerState(int windowTicks) {
             this.window = new SlidingWindow(windowTicks, ACTION_COUNT);
         }
 
-        private void sample(ServerPlayer player, long currentTick) {
+        private void sample(ServerPlayerEntity player, long currentTick) {
             java.util.Arrays.fill(scratch, 0.0);
 
             boolean canAct = !player.isSpectator() && player.isAlive();
             if (canAct) {
-                Vec3 pos = player.position();
-                if (lastWorld == player.level() && lastPos != null) {
+                Vec3d pos = player.getPos();
+                if (lastWorld == player.getServerWorld() && lastPos != null) {
                     double dx = pos.x - lastPos.x;
                     double dz = pos.z - lastPos.z;
                     double distance = Math.sqrt(dx * dx + dz * dz);
@@ -648,20 +630,20 @@ public final class ChronoFluxRuntime {
                             scratch[ActionType.SPRINT.ordinal()] += distance;
                         }
                     }
-                    if (lastOnGround && !player.onGround() && pos.y > lastPos.y + 0.05) {
+                    if (lastOnGround && !player.isOnGround() && pos.y > lastPos.y + 0.05) {
                         scratch[ActionType.JUMP.ordinal()] += 1.0;
                     }
                 }
-                if (player.isShiftKeyDown()) {
+                if (player.isSneaking()) {
                     scratch[ActionType.SNEAK.ordinal()] += 1.0 / TPS;
                 }
                 if (player.isSleeping() && !lastSleeping) {
                     scratch[ActionType.SLEEP.ordinal()] += 1.0;
                 }
                 lastPos = pos;
-                lastOnGround = player.onGround();
+                lastOnGround = player.isOnGround();
                 lastSleeping = player.isSleeping();
-                lastWorld = player.level();
+                lastWorld = player.getServerWorld();
             }
 
             boolean hadActivity = false;

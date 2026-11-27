@@ -1,6 +1,6 @@
 # 配置参考
 
-ChronoFlux 有两份配置（26.3 构建）：
+ChronoFlux 有两份配置：
 
 | 文件 | 范围 | 内容 |
 |---|---|---|
@@ -17,7 +17,7 @@ ChronoFlux 有两份配置（26.3 构建）：
 
 ## 图形界面（可选，YACL）
 
-- 依赖：YACL `>=3.9.5+26.3` + Mod Menu `>=21.0.0`（推荐）
+- 依赖：YACL `>=3.6.6`（1.21.1）+ Mod Menu `>=11.0.0`（推荐）
 - 打开方式：**F7** 或 Mod Menu → ChronoFlux → 齿轮
 - 单人 / 局域网：编辑本地服务端配置 + 客户端 HUD
 - 远程 OP：编辑服务器配置（经 `chronoflux:config_save` 同步，权限由 `commands.permissionLevel` 控制）

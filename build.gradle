@@ -1,10 +1,6 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17.21'
+    id 'fabric-loom' version '1.9.2'
     id 'java'
-}
-
-loom {
-    splitEnvironmentSourceSets()
 }
 
 version = project.mod_version
@@ -23,17 +19,21 @@ repositories {
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Optional integrations: compiled against, never bundled or required at runtime.
-    implementation "dev.isxander:yet-another-config-lib:${project.yacl_version}"
-    implementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+    modCompileOnly "dev.isxander:yet-another-config-lib:3.6.6+1.21.1-fabric"
+    modCompileOnly "com.terraformersmc:modmenu:11.0.5"
 
     testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
     testImplementation "com.google.code.gson:gson:2.10.1"
     testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
+
+
+
 
 processResources {
     inputs.property "version", project.version
@@ -44,13 +44,13 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
     it.options.encoding = "UTF-8"
-    it.options.release = 25
+    it.options.release = 21
 }
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 test {

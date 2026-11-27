@@ -1,10 +1,10 @@
 package com.chronoflux.net;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.RegistryByteBuf;
+import net.minecraft.network.codec.PacketCodec;
+import net.minecraft.network.packet.CustomPayload;
+import net.minecraft.util.Identifier;
 
 /**
  * Snapshot of the three domain multipliers, pushed to clients every half second.
@@ -19,11 +19,11 @@ public record SpeedStatePayload(
     float targetWorld,
     boolean enabled,
     boolean active
-) implements CustomPacketPayload {
-    public static final CustomPacketPayload.Type<SpeedStatePayload> ID =
-        new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("chronoflux", "speed_state"));
+) implements CustomPayload {
+    public static final CustomPayload.Id<SpeedStatePayload> ID =
+        new CustomPayload.Id<>(Identifier.of("chronoflux", "speed_state"));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, SpeedStatePayload> CODEC = CustomPacketPayload.codec(
+    public static final PacketCodec<RegistryByteBuf, SpeedStatePayload> CODEC = CustomPayload.codecOf(
         (payload, buffer) -> {
             buffer.writeFloat(payload.mob);
             buffer.writeFloat(payload.block);
@@ -46,11 +46,11 @@ public record SpeedStatePayload(
     );
 
     @Override
-    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+    public CustomPayload.Id<? extends CustomPayload> getId() {
         return ID;
     }
 
     public static void registerType() {
-        PayloadTypeRegistry.clientboundPlay().register(ID, CODEC);
+        PayloadTypeRegistry.playS2C().register(ID, CODEC);
     }
 }

@@ -1,7 +1,7 @@
 package com.chronoflux;
 
 import com.chronoflux.core.Domain;
-import net.minecraft.world.ticks.ScheduledTick;
+import net.minecraft.world.tick.OrderedTick;
 
 /**
  * Static bridge used by mixins. Mixins must never touch runtime fields directly: they can be
@@ -55,11 +55,15 @@ public final class ChronoFluxHooks {
         }
     }
 
-    public static <T> ScheduledTick<T> scaleScheduledTick(ScheduledTick<T> tick) {
+    public static long scaleDayDelta(net.minecraft.server.world.ServerWorld world, long vanillaDelta) {
+        return runtime != null ? runtime.scaleDayDelta(world, vanillaDelta) : vanillaDelta;
+    }
+
+    public static <T> OrderedTick<T> scaleScheduledTick(OrderedTick<T> tick) {
         return runtime != null ? runtime.scaleScheduledTick(tick) : tick;
     }
 
-    public static boolean shouldScaleEntity(net.minecraft.world.entity.Entity entity) {
+    public static boolean shouldScaleEntity(net.minecraft.entity.Entity entity) {
         return runtime != null && runtime.shouldScaleEntity(entity);
     }
 }

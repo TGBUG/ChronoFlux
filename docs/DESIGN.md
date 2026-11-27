@@ -21,7 +21,7 @@
 |---|---|---|
 | MOB | 实体 tick 频率 | `ServerWorld.tickEntity(Entity)` 的**重复/跳过** |
 | BLOCK | 方块 tick 频率 | 随机刻：`ServerWorld.tickChunk` 重复/跳过；方块实体：`World.tickBlockEntities` 重复/跳过；计划刻：`WorldTickScheduler.scheduleTick` **调度时缩放延迟** |
-| WORLD | 昼夜时钟 | 26.3 `ServerClockManager.setRate(WorldClocks.OVERWORLD, rate)` |
+| WORLD | 昼夜时钟 | `ServerWorld.tickTime` 末尾按累积量推进 `timeOfDay` |
 
 ### 为什么不用 `/tick rate` 或全局 TPS？
 
@@ -62,7 +62,7 @@ ActionRecorder（runtime.record）
 Mixin（世界 tick 期间）读取 ChronoFluxHooks
   ├─ 实体：跳/重复
   ├─ 方块：跳/重复、计划刻延迟缩放
-  └─ 世界：ServerClockManager 速率
+  └─ 世界：timeOfDay 累积
 ```
 
 ### 采样窗口
@@ -116,7 +116,7 @@ acc -= floor(acc)          // 只保留小数部分，超上限的整数部分�
 | Mixin | 目标 | 作用 |
 |---|---|---|
 | `ServerWorldMixin` | `ServerWorld.tick` | 记录当前游戏时间（供计划刻缩放使用） |
-| | `ServerClockManager` | 设置 overworld clock 的 rate，并广播 full sync packet |
+| | `ServerWorld.tickTime` | 记录 `timeOfDay` 前后值，用世界累积器替换增量 |
 | | `ServerWorld.tickChunk` | 随机刻重复/跳过；带重入保护 |
 | | `ServerWorld.tickEntity(Entity)` | 实体 tick 重复/跳过；额外 tick 手动 `age++`、`resetPosition()`、`tick()` |
 | `WorldMixin` | `World.tickBlockEntities` | 方块实体重复/跳过；仅 `ServerWorld` |
@@ -144,10 +144,9 @@ acc -= floor(acc)          // 只保留小数部分，超上限的整数部分�
 ## 5. 时序细节
 
 - `END_SERVER_TICK` 在**所有世界 tick 结束之后**触发：此时采样到的是本 tick 完整行为，计算出的步数用于**下一 tick**。
-- 26.3 把世界时间重构为 `world_clock` 注册表 + `ServerClockManager`。ChronoFlux 在每 tick 平滑后设置 overworld clock 的 rate（0.1~8.0），并广播 `createFullSyncPacket()`，客户端昼夜变化与服务端一致。
-- 世界 rate 受 `enabled`、`domainOptions.world.dayNight`、`onlyWhenPlayersOnline` 约束；无玩家时回到 1.0，避免空服把时间跑飞。
-- 服务端停止时把 rate 复位到 1.0；聊天/死亡等行为仍可降低 rate。
-- `/tick freeze` 时实体 tick 由 tick manager 跳过；ChronoFlux 在实体/方块实体入口也检查 `shouldTick()`，避免重复 tick。
+- 世界时间累积器在 `tickTime` 内同步执行，使用当前平滑后的世界倍率；每个世界（主世界/下界/末地）一份累积器，互不影响。
+- `tickTime` 的 `timeOfDay` 增量若不是 1（关闭昼夜循环、睡眠跳过、命令改时间），视为外部跳变：重置累积器并保持原增量。
+- `/tick freeze` 时 `tickTime` 不执行、实体 tick 由 tick manager 跳过；ChronoFlux 在实体/方块实体入口也检查 `shouldTick()`，避免重复 tick。
 - `/tick sprint`（一个服务器 tick 内多次世界 tick）会让倍率按世界 tick 叠加，属于已知的非目标用法。
 
 ---
@@ -157,9 +156,9 @@ acc -= floor(acc)          // 只保留小数部分，超上限的整数部分�
 - 服务端 `ConfigManager` 用 Gson 读写 `config/chronoflux.json`；`normalize()` 合并缺失动作、移除未知动作、夹紧所有数值。
 - 客户端 `ClientSettings` 独立读写 `config/chronoflux-client.json`（HUD 布局/样式/小数位）。
 - 首次启动写完整默认文件（满足“默认值必须出现在配置文件”的约束）。
-- `reload` 会重建玩家窗口、重置时钟速率、重新同步 HUD；配置损坏时保留内存中的上一份配置并打印具体错误。
+- `reload` 会重建玩家窗口、清空世界累积器、重新同步 HUD；配置损坏时保留内存中的上一份配置并打印具体错误。
 - 命令 `set` / `on` / `off` 修改后立即保存。
-- `applyExternalConfig` 用于 GUI/网络提交：校验线程 → `ConfigManager.replace` → 重置引擎/窗口/时钟速率 → 广播 HUD。
+- `applyExternalConfig` 用于 GUI/网络提交：校验线程 → `ConfigManager.replace` → 重置引擎/窗口/累积器 → 广播 HUD。
 
 ---
 
@@ -205,11 +204,11 @@ acc -= floor(acc)          // 只保留小数部分，超上限的整数部分�
 
 ---
 
-## 11. 客户端 / YACL / 配置同步（26.3）
+## 11. 客户端 / YACL / 配置同步（v1.1.0）
 
 ### 11.1 为什么 HUD 是客户端配置
 
-服务端只负责真正的世界状态，HUD 的位置/缩放/透明度属于玩家偏好。26.x 版本把 HUD 从服务端配置中移出：
+服务端只负责真正的世界状态，HUD 的位置/缩放/透明度属于玩家偏好。v1.1.0 把 HUD 从服务端配置中移出：
 
 - `SpeedStatePayload` 只包含 6 个倍率 + enabled/active；
 - HUD 布局由客户端 `ClientConfig` 决定；
@@ -229,8 +228,8 @@ YACL 只用于**构建 Screen**，不复用其配置序列化：
 
 - `YaclConfigScreen` 用 `YetAnotherConfigLib.createBuilder()` 动态生成分类/选项，bind 直接读写 `ClientConfig` 与 `ChronoConfig`；
 - 保存时先写客户端配置，再按场景调用本地 saver（调度到集成服务端线程）或远程 `ConfigSavePayload`；
-- 26.3 使用 YACL 3.9.7+26.3-fabric、Mod Menu 21.0.1；26.1+ 的 Minecraft 未混淆，Loom 1.17 使用 normal `implementation`（不再有 `modImplementation` 重映射）。
-- 依赖使用 `implementation` 仅用于编译（不打包，Loom 的 unobfuscated 构建不会内嵌），`fabric.mod.json` 用 `suggests` 声明，缺席时相关类不会加载。
+- YACL 3.6.6 使用 Loom 1.10.2 构建（mixin remap 模式），可被 Loom 1.9.2 的工程消费；3.8.1 使用 Loom 1.13.6 的 static remap，会被 Loom 1.9.2 拒绝，所以依赖固定为 `3.6.6+1.21.1-fabric`（运行时兼容更高 3.x）。
+- 依赖使用 `modCompileOnly`，不打包；`fabric.mod.json` 用 `suggests` 声明，缺席时相关类不会加载。
 - 未安装 YACL：F7/Mod Menu 返回 `MessageScreen`，JSON/命令仍然可用。
 
 ### 11.4 配置同步协议

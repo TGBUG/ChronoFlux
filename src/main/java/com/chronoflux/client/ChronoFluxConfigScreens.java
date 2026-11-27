@@ -6,9 +6,9 @@ import com.chronoflux.config.ConfigJson;
 import com.chronoflux.net.ConfigRequestPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
 
 /** Entry points for the config screen: local, remote-OP, and HUD-only fallback. */
 public final class ChronoFluxConfigScreens {
@@ -23,16 +23,16 @@ public final class ChronoFluxConfigScreens {
 
     /** Opens the config screen from Mod Menu or the F7 keybind. */
     public static Screen open(Screen parent) {
-        Minecraft client = Minecraft.getInstance();
+        MinecraftClient client = MinecraftClient.getInstance();
         if (client == null) {
             return parent;
         }
         if (!yaclAvailable()) {
-            return new MessageScreen(parent, Component.translatable("chronoflux.config.yacl_missing"), 0xFFAA00);
+            return new MessageScreen(parent, Text.translatable("chronoflux.config.yacl_missing"), 0xFFAA00);
         }
 
         // Title screen and single-player: the integrated server's config is local.
-        if (client.getCurrentServer() == null) {
+        if (client.getCurrentServerEntry() == null) {
             ChronoConfig serverConfig = ChronoFlux.configManager() == null
                 ? new ChronoConfig()
                 : ConfigJson.copy(ChronoFlux.configManager().config());
@@ -51,7 +51,7 @@ public final class ChronoFluxConfigScreens {
     /** Called when the server answers a config request. */
     public static Screen fromServer(Screen parent, ChronoConfig serverConfig, boolean canEdit) {
         if (!yaclAvailable()) {
-            return new MessageScreen(parent, Component.translatable("chronoflux.config.yacl_missing"), 0xFFAA00);
+            return new MessageScreen(parent, Text.translatable("chronoflux.config.yacl_missing"), 0xFFAA00);
         }
         ClientConfig clientConfig = ClientSettings.copy();
         if (!canEdit) {
@@ -62,10 +62,10 @@ public final class ChronoFluxConfigScreens {
     }
 
     static void saveLocal(ChronoConfig serverConfig) {
-        Minecraft client = Minecraft.getInstance();
-        if (client != null && client.getSingleplayerServer() != null && ChronoFlux.runtime() != null) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.getServer() != null && ChronoFlux.runtime() != null) {
             // Integrated server state must be touched on the server thread.
-            client.getSingleplayerServer().execute(() -> ChronoFlux.runtime().applyExternalConfig(serverConfig));
+            client.getServer().execute(() -> ChronoFlux.runtime().applyExternalConfig(serverConfig));
         } else if (ChronoFlux.configManager() != null) {
             ChronoFlux.configManager().replace(serverConfig);
         }

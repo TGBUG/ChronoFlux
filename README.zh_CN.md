@@ -1,13 +1,8 @@
-# ChronoFlux 时序流 v2.1.0+26.3
+# ChronoFlux 时序流 v1.2.0
 
-**依据玩家行为实时调节世界速度的 Minecraft Fabric 模组**（Minecraft 26.3 / Java 25 / Fabric），**仅适用于 26.3**；1.21.1 请使用 `chronoflux-1.2.0.jar`。
+> **26.3 版本**：见 `../chronoflux-26.3`，产物 `chronoflux-26.3-2.1.0+26.3.jar`（Java 25 / Loader 0.20.1 / FAPI 0.167.0+26.3 / YACL 3.9.7 / Mod Menu 21）。本 README 描述的是 1.21.1 构建。
 
-| Minecraft | 分支 | 版本 | Java |
-|---|---|---|---|
-| **26.3** | `main` | **2.1.0+26.3** | 25 |
-| **1.21.1** | `1.21.1` | **1.2.0** | 21 |
-
-只使用与你的 Minecraft 版本匹配的 jar；旧 1.21.1 jar 不能靠改 `fabric.mod.json` 兼容 26.3。
+**依据玩家行为实时调节世界速度的 Minecraft Fabric 模组**（Minecraft 1.21.1 / Java 21 / Fabric）。
 
 ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域：
 
@@ -15,7 +10,7 @@ ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域
 |---|---|---|
 | **MOB（生物）** | 实体 tick：移动、AI、攻击冷却、弹射物、掉落物…… | 每 tick 对实体执行额外 tick / 跳过 tick |
 | **BLOCK（方块）** | 随机刻（作物、火焰、树叶）、计划刻（红石、流体）、方块实体（熔炉、漏斗、刷怪笼） | 额外执行随机刻和方块实体 tick；按倍率缩放新计划刻的延迟 |
-| **WORLD（世界）** | 昼夜时钟 | 通过 26.3 的 `ServerClockManager` 设置 `minecraft:overworld` 时钟速率，**不改变服务器 20 TPS** |
+| **WORLD（世界）** | 昼夜时钟 | 按累积量推进 `timeOfDay`，**不改变服务器 20 TPS** |
 
 玩家行为（共 18 类）分别对三个域配置影响系数：
 
@@ -24,14 +19,14 @@ ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域
 - 聊天越多 → 世界时钟越慢；完全挂机 → 世界时钟略微加速；
 - 每个动作、每个域的系数、采样窗口、平滑、上下限全部可配置。
 
-26.3 版本要点：
+v1.2.0 新增：
 
 - **纯客户端可用**：单人 / 局域网主机只装客户端即可（游戏内置服务端执行逻辑）；
 - **YACL 图形设置界面**（可选依赖），支持 Mod Menu 与 F7 打开；
 - **客户端 HUD 独立配置**：位置、缩放、透明度、边框、标题、目标箭头、小数位、快捷键等；
 - **多人 OP 配置同步**：远程服主可在 YACL 界面里直接修改服务器配置。
 
-![ChronoFlux HUD](docs/images/hud-26.3-2x.png)
+![ChronoFlux HUD](docs/images/hud-2x.png)
 
 ---
 
@@ -51,19 +46,16 @@ ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域
 
 ## 2. 安装
 
-> 26.3 是 Mojang 官方未混淆版本：开发需 Gradle **9.6.0**、Loom **1.17.21**、Mojang mappings；旧 1.21.1 构建的 jar 不能通过改 `fabric.mod.json` 强行加载。
-> 专用服务端建议设置 `pause-when-empty-seconds=0`，否则无玩家 60 秒后模拟会暂停（26.x 新默认行为）。
-
 ### 环境
 
-- Minecraft **26.3**
-- Fabric Loader **>= 0.19.5**（实测 0.20.1）
-- Fabric API **0.167.0+26.3**
-- Java **25**（Minecraft 26.x 最低要求）
+- Minecraft **1.21.1**
+- Fabric Loader **>= 0.16.0**
+- Fabric API **0.116.x（1.21.1）**
+- Java **21**
 
 ### 必需
 
-把 `chronoflux-26.3-2.1.0+26.3.jar` 和 Fabric API 0.167.0+26.3 放进 `mods/`：
+把 `chronoflux-1.2.0.jar` 和 Fabric API 放进 `mods/`：
 
 - 服务端：世界速度与三域逻辑生效；
 - 客户端（可选）：HUD 与设置界面；
@@ -71,17 +63,17 @@ ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域
 
 ### 可选（图形设置界面）
 
-- **YACL**（YetAnotherConfigLib）**>= 3.9.5+26.3**
-- **Mod Menu** **>= 21.0.1**（推荐，用于在 Mods 列表里找到设置按钮）
+- **YACL**（YetAnotherConfigLib）**>= 3.6.6**（1.21.1 版本）
+- **Mod Menu**（推荐，用于在 Mods 列表里找到设置按钮）
 
 不装 YACL 时，模组完全正常：JSON 配置、`/chronoflux` 命令、HUD 都不受影响。
 
 ### 构建
 
 ```bash
-export JAVA_HOME=/path/to/jdk-25
+export JAVA_HOME=/path/to/jdk-21
 ./gradlew build
-# build/libs/chronoflux-26.3-2.1.0+26.3.jar
+# build/libs/chronoflux-1.2.0.jar
 ```
 
 ---
@@ -108,9 +100,9 @@ export JAVA_HOME=/path/to/jdk-25
 - 远程服务器：保存会以 OP 权限同步到服务端；非 OP 只能看到 HUD 分类与只读提示；
 - 服务器未装 ChronoFlux：只显示 HUD 分类，并提示服务器未安装。
 
-![YACL HUD 设置](docs/images/yacl-26.3.png)
+![YACL HUD 设置](docs/images/yacl-hud.png)
 
-
+![YACL 动作系数](docs/images/yacl-actions.png)
 
 ---
 
@@ -152,7 +144,7 @@ current += (target - current) × (1 - 0.5^(1 / halfLifeTicks))
   - 随机刻：`ServerWorld.tickChunk` 重复/跳过；
   - 方块实体：`World.tickBlockEntities` 重复/跳过；
   - 计划刻：`WorldTickScheduler.scheduleTick` 调度时把延迟按 `1/block倍率` 缩放，红石/流体/漏斗随之变化，**不修改世界总时间**。
-- **WORLD**：设置 26.3 `minecraft:overworld` world clock 的 rate；客户端通过 full sync packet 同步，`world.time` 与 TPS 保持不变。
+- **WORLD**：每个世界独立的昼夜累积器，在 `ServerWorld.tickTime` 末尾推进 `timeOfDay`；`world.time` 与 TPS 保持不变。
 
 ---
 
@@ -246,12 +238,14 @@ HUD 只属于客户端，不再由服务端下发：
 
 完整字段说明见 [docs/CONFIG.md](docs/CONFIG.md)。
 
+---
+
 ### 5.5 时序码与 4 个本地槽位
 
 “时序码”只打包 **18 个 actions**（启用开关 + mob/block/world 三个系数），不包含采样、平滑、上下限等其它设置：
 
-- 格式：CFX1- + URL-safe Base64，带版本号与 CRC32 校验，防复制截断；
-- 长度实测 **256 字符**（上限 512；超过上限会放弃导出并提示，不会生成半截码）；
+- 格式：CFX1- + URL-safe Base64，带版本号与 CRC32 校验；
+- 长度实测 **256 字符**（上限 512；超过上限会放弃导出）；
 - 本地最多 4 个槽位，存在服务端配置的 actionSlots 中，activeActionSlot 记录当前槽位；
 - 按 **F6** 循环到下一个已保存槽位；YACL 新增“时序码 / 槽位”分类，可复制/导入代码、保存/载入 4 个槽位；
 - 槽位只改变 actions；采样、上下限、时间窗口与其它配置保持不变。
@@ -327,12 +321,12 @@ testbed/      RCON / mineflayer 验证脚本
 
 ## 10. 测试
 
-- 单元测试 **25 项通过**；
-- 26.3 专用服务器（真实 jar）：世界时钟 5x 实测 100 tick/s，实体 3x，方块实体 4x；
-- 时序码实测 256 字符；槽位 1 保存/载入/next 正常，修改系数后载入可恢复，坏码被拒绝；
-- 26.3 图形客户端：纯客户端单人世界 HUD 实测 `MOB 1.01x / BLOCK 1.00x / WORLD 1.11x`；
-- YACL 3.9.7 图形界面实测：HUD / General / Limits / Domains / Actions / Advanced 六个分类，HUD 选项正常；
-- 远程 OP 配置同步仍在真实机器上待验证（本容器同时跑 26.3 客户端+服务端会 OOM）。
+- 单元测试 25 项通过；
+- 专用服务器自动化验收 **11/11 通过**（世界时钟 5x/0.25x、实体 3x/0.5x、方块实体 4x、计划刻水流、行为注入）；
+- 时序码实测 256 字符；槽位保存/载入/next 正常，坏码被拒绝；
+- 真实玩家机器人验证挖掘/放置/攻击/聊天/潜行/移动/快捷栏/容器/经验；
+- 纯客户端单人世界实测 HUD（1.22x / 1.42x / 1.65x）；
+- YACL 图形界面实测：分类、HUD 选项、Actions 18 组、保存写入 `chronoflux-client.json`。
 
 详见 [docs/TESTING.md](docs/TESTING.md)。
 

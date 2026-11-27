@@ -1,70 +1,37 @@
-# ChronoFlux 时序流
+# ChronoFlux 时序流 (Minecraft 1.21.1)
 
-**Behavior-driven world speed for Minecraft Fabric.** Player activity reshapes three independent temporal domains: mob ticking, block ticking and the world clock.
+**Behavior-driven world speed for Minecraft Fabric.** Player activity reshapes mob ticking, block ticking and the day/night clock at three independent, configurable rates.
 
-> 中文完整说明：[README.zh_CN.md](README.zh_CN.md)
+This branch is the **1.21.1** build. The latest 26.3 build lives on [`main`](https://github.com/TGBUG/ChronoFlux/tree/main).
 
-## Version matrix
+- Version: **1.2.0**
+- Java: **21**
+- Fabric Loader: **>= 0.16.14**
+- Fabric API: **0.116.x (1.21.1)**
+- Optional: YACL **3.6.6+1.21.1**, Mod Menu **11.0.5**
+- Download: [Releases](https://github.com/TGBUG/ChronoFlux/releases) → `chronoflux-1.2.0.jar`
 
-| Minecraft | Branch | Version | Java | Status |
-|---|---|---|---|---|
-| **26.3** | `main` | **2.1.0+26.3** | 25 | tested (server + client) |
-| **1.21.1** | `1.21.1` | **1.2.0** | 21 | tested |
+> Do not install this jar on 26.3: it is compiled against 1.21.1 intermediary names. Editing `fabric.mod.json` cannot remap it, and removed classes such as `class_8718` will fail.
 
-Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be made compatible by editing `fabric.mod.json`; it must be recompiled against 26.3 (Mojang names / Java 25).
+## Features
 
-## What it does
-
-| Domain | Controls |
-|---|---|
-| **MOB** | Entity ticks: movement, AI, attacks, projectiles, item entities |
-| **BLOCK** | Random ticks (crops/fire/leaves), scheduled ticks (redstone/fluids), block entities (furnaces/hoppers) |
-| **WORLD** | Day/night clock rate, without changing the 20 TPS server tick rate |
-
-18 player actions (mine, place, attack, chat, sneak, idle, ...) have independent coefficients per domain. Mining accelerates blocks; combat accelerates mobs; chatting slows the world; idle slightly speeds it up.
-
-## Highlights
-
-- Pure-client **single-player / LAN host** support (integrated server executes the logic).
-- **YACL** settings UI (optional), **Mod Menu** integration.
-- Client HUD with position/scale/opacity/title/targets/decimals, configurable keys (F8 HUD, F7 settings).
-- **时序码 (action code)**: export only the 18 action settings as a compact ~256-character checksummed code, import it, and keep up to **4 local slots**; **F6** cycles to the next saved slot.
-- OP config sync for remote servers (code shipped; remote end-to-end not yet verified in this environment).
-
-## Install
-
-Download the matching jar from [Releases](https://github.com/TGBUG/ChronoFlux/releases):
-
-- 26.3: `chronoflux-26.3-2.1.0+26.3.jar`
-- 1.21.1: `chronoflux-1.2.0.jar`
-
-Required:
-
-- Fabric Loader
-- Fabric API matching the Minecraft version
-- Java 25 for 26.3 / Java 21 for 1.21.1
-
-Optional: YACL 3.9.7+26.3 (Mod Menu 21) or YACL 3.6.6+1.21.1 (Mod Menu 11).
-
-Put the jar and Fabric API into `mods/`. For a dedicated server, set `pause-when-empty-seconds=0` if you want no-player simulation (26.x pauses after 60 s by default).
+- Three domains: **MOB** / **BLOCK** / **WORLD**, each with 18 per-action coefficients.
+- Pure-client single-player / LAN host support.
+- YACL screen, Mod Menu, HUD with configurable layout and keys (F8 HUD, F7 settings).
+- **时序码**: export only the 18 actions as a compact ~256-character checksummed code, import it, and save up to **4 local slots**; **F6** cycles to the next saved slot.
 
 ## Build
 
 ```bash
-# 26.3 (this branch)
-export JAVA_HOME=/path/to/jdk-25
-gradle build
-# build/libs/chronoflux-26.3-2.1.0+26.3.jar
+export JAVA_HOME=/path/to/jdk-21
+./gradlew build
+# build/libs/chronoflux-1.2.0.jar
 ```
-
-26.3 uses Gradle 9.6.0, Loom 1.17.21 and Mojang mappings; there is no Yarn mapping. See [docs/TESTING.md](docs/TESTING.md) for the tested environment.
 
 ## Documentation
 
-- [Chinese README](README.zh_CN.md)
-- [Configuration](docs/CONFIG.md)
-- [Design](docs/DESIGN.md)
-- [Testing](docs/TESTING.md)
+- Chinese README: [README.zh_CN.md](README.zh_CN.md)
+- [Configuration](docs/CONFIG.md), [Design](docs/DESIGN.md), [Testing](docs/TESTING.md)
 
 ## License
 
