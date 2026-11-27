@@ -20,8 +20,8 @@
 | Mod Menu | 11.0.5（运行时） |
 | 行为机器人 | Node 24 + mineflayer 4.39.0（协议 1.21.1） |
 
-产物：`build/libs/chronoflux-1.2.0.jar`（130,205 字节）
-SHA-256：`21975fac89ac766ab35516ae370814164eb7cb82032c3a66d2202387db5c6597`
+产物：`build/libs/chronoflux-1.2.0.jar`（130,207 字节）
+SHA-256：`31182e5e054c1194ea812392ef0582690b6560bd567999d6b06fcbcc0306087e`
 
 新增可选依赖：YACL 3.6.6+1.21.1（仅编译期）与 Mod Menu 11.0.5（仅编译期），不打包。
 
