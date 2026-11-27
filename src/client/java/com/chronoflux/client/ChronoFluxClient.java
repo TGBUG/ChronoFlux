@@ -1,5 +1,7 @@
 package com.chronoflux.client;
 
+import com.chronoflux.ChronoFlux;
+import com.chronoflux.ChronoFluxRuntime;
 import com.chronoflux.net.ConfigRequestPayload;
 import com.chronoflux.net.SpeedStatePayload;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -56,7 +58,24 @@ public final class ChronoFluxClient implements ClientModInitializer {
                 client.setScreenAndShow(ChronoFluxConfigScreens.open(client.gui.screen()));
             }
             while (cycleSlot.consumeClick()) {
-                if (client.player != null && client.player.connection != null) {
+                // Single-player/LAN host: apply directly on the integrated server, without
+                // requiring cheats (the command permission path would reject a non-OP host).
+                if (client.getSingleplayerServer() != null) {
+                    client.getSingleplayerServer().execute(() -> {
+                        ChronoFluxRuntime runtime = ChronoFlux.runtime();
+                        if (runtime == null) {
+                            return;
+                        }
+                        int slot = runtime.cycleActionSlot();
+                        client.execute(() -> {
+                            if (slot > 0 && client.gui != null) {
+                                client.gui.hud.setOverlayMessage(
+                                    net.minecraft.network.chat.Component.literal(
+                                        "ChronoFlux 时序流: 槽位 " + slot), false);
+                            }
+                        });
+                    });
+                } else if (client.player != null && client.player.connection != null) {
                     client.player.connection.sendCommand("chronoflux slot next");
                 }
             }
