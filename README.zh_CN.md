@@ -1,6 +1,6 @@
 # ChronoFlux 时序流 v1.2.0
 
-> **26.3 版本**：见 `../chronoflux-26.3`，产物 `chronoflux-26.3-2.1.0+26.3.jar`（Java 25 / Loader 0.20.1 / FAPI 0.167.0+26.3 / YACL 3.9.7 / Mod Menu 21）。本 README 描述的是 1.21.1 构建。
+> **26.3 版本**：见 [main 分支](https://github.com/TGBUG/ChronoFlux) 与 [Releases](https://github.com/TGBUG/ChronoFlux/releases)，产物 `chronoflux-26.3-2.1.0+26.3.jar`（Java 25 / Loader 0.20.1 / FAPI 0.167.0+26.3 / YACL 3.9.7 / Mod Menu 21）。本 README 描述的是 1.21.1 构建。
 
 **依据玩家行为实时调节世界速度的 Minecraft Fabric 模组**（Minecraft 1.21.1 / Java 21 / Fabric）。
 
