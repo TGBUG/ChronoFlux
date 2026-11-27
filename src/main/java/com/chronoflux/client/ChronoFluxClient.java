@@ -1,5 +1,7 @@
 package com.chronoflux.client;
 
+import com.chronoflux.ChronoFlux;
+import com.chronoflux.ChronoFluxRuntime;
 import com.chronoflux.net.ConfigRequestPayload;
 import com.chronoflux.net.SpeedStatePayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -54,7 +56,22 @@ public final class ChronoFluxClient implements ClientModInitializer {
                 client.setScreen(ChronoFluxConfigScreens.open(client.currentScreen));
             }
             while (cycleSlot.wasPressed()) {
-                if (client.player != null && client.player.networkHandler != null) {
+                if (client.getServer() != null) {
+                    client.getServer().execute(() -> {
+                        ChronoFluxRuntime runtime = ChronoFlux.runtime();
+                        if (runtime == null) {
+                            return;
+                        }
+                        int slot = runtime.cycleActionSlot();
+                        client.execute(() -> {
+                            if (slot > 0 && client.inGameHud != null) {
+                                client.inGameHud.setOverlayMessage(
+                                    net.minecraft.text.Text.literal(
+                                        "ChronoFlux 时序流: 槽位 " + slot), false);
+                            }
+                        });
+                    });
+                } else if (client.player != null && client.player.networkHandler != null) {
                     client.player.networkHandler.sendCommand("chronoflux slot next");
                 }
             }
