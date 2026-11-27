@@ -1,0 +1,14 @@
+build/
+.gradle/
+run/
+server/
+mods/
+bot/
+testbed/node_modules/
+testbed/__pycache__/
+*.log
+!docs/*.log
+!testbed/*.log
+
+*.jar
+!gradle/wrapper/gradle-wrapper.jar

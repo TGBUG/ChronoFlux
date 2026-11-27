@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "chronoflux",
+  "version": "${version}",
+  "name": "ChronoFlux 时序流",
+  "description": "ChronoFlux 时序流 — behavior-driven world speed. Player activity reshapes the temporal fabric: mobs, blocks and the world clock drift at configurable, independent rates.",
+  "authors": [
+    "ChronoFlux Contributors"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/chronoflux/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.chronoflux.ChronoFlux"
+    ],
+    "client": [
+      "com.chronoflux.client.ChronoFluxClient"
+    ],
+    "modmenu": [
+      "com.chronoflux.client.ChronoFluxModMenu"
+    ]
+  },
+  "mixins": [
+    "chronoflux.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.5",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "yet_another_config_lib_v3": ">=3.9.5+26.3",
+    "modmenu": ">=21.0.0"
+  }
+}
