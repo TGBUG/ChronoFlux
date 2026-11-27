@@ -1,7 +1,7 @@
 {
   "category.chronoflux": "ChronoFlux 时序流",
   "key.chronoflux.toggle_hud": "切换速度 HUD",
-  "key.chronoflux.open_config": "打开 ChronoFlux 设置",
+  "key.chronoflux.open_config": "打开 ChronoFlux 时序流设置",
   "chronoflux.hud.title": "ChronoFlux 时序流",
   "chronoflux.hud.mob": "生物",
   "chronoflux.hud.block": "方块",
@@ -69,7 +69,7 @@
   "chronoflux.config.saving": "正在提交时序流配置…",
   "chronoflux.config.invalid": "配置无效：%s",
   "chronoflux.config.server_readonly": "编辑服务器配置需要管理员权限；你仍然可以在这里调整自己的 HUD。",
-  "chronoflux.config.no_server_mod": "该服务器未安装 ChronoFlux（或未启用配置同步），只能调整客户端 HUD 设置。",
+  "chronoflux.config.no_server_mod": "该服务器未安装 ChronoFlux 时序流（或未启用配置同步），只能调整客户端 HUD 设置。",
   "chronoflux.config.yacl_missing": "未安装 Yet Another Config Lib（YACL）。安装 YACL 后可使用图形设置界面；命令与 JSON 配置仍然可用。",
   "chronoflux.action.move": "行走距离",
   "chronoflux.action.sprint": "冲刺距离",

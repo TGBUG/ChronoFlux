@@ -18,8 +18,8 @@
 | YACL | 3.9.7+26.3-fabric |
 | Mod Menu | 21.0.1 |
 
-产物：`build/libs/chronoflux-26.3-2.1.0+26.3.jar`（130,707 字节）
-SHA-256：`a4582f695519022fee638237c316630f935ba23aef454c15580b1f4b0806cfe3`
+产物：`build/libs/chronoflux-26.3-2.1.0+26.3.jar`（130,709 字节）
+SHA-256：`251a6d803f85d07dfaf42154c0ce15d6def6d48653fc5e31b2ec55434a7e4c18`
 
 > 26.1+ 起 Minecraft 已未混淆；本构建不再使用 Yarn，Loom 1.17 直接用官方名称，因此依赖改用普通 `implementation`，不是 `modImplementation`。
 
