@@ -10,15 +10,14 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.command.CommandSource;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
 import java.util.Arrays;
 import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 /** Operator commands: inspect, tune and debug the temporal model at runtime. */
 public final class ChronoFluxCommand {
@@ -28,150 +27,150 @@ public final class ChronoFluxCommand {
     private ChronoFluxCommand() {
     }
 
-    public static void register(CommandDispatcher<ServerCommandSource> dispatcher,
-                                CommandRegistryAccess registryAccess,
-                                CommandManager.RegistrationEnvironment environment) {
-        dispatcher.register(CommandManager.literal("chronoflux")
-            .requires(source -> source.hasPermissionLevel(permissionLevel()))
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
+                                CommandBuildContext registryAccess,
+                                Commands.CommandSelection environment) {
+        dispatcher.register(Commands.literal("chronoflux")
+            .requires(source -> source.hasPermission(permissionLevel()))
             .executes(context -> status(context.getSource()))
-            .then(CommandManager.literal("status").executes(context -> status(context.getSource())))
-            .then(CommandManager.literal("reload").executes(context -> {
+            .then(Commands.literal("status").executes(context -> status(context.getSource())))
+            .then(Commands.literal("reload").executes(context -> {
                 runtime().reloadConfig();
-                context.getSource().sendFeedback(() -> Text.literal(
-                    "ChronoFlux 时序流 config reloaded.").formatted(Formatting.GREEN), true);
+                context.getSource().sendSuccess(() -> Component.literal(
+                    "ChronoFlux 时序流 config reloaded.").withStyle(ChatFormatting.GREEN), true);
                 return 1;
             }))
-            .then(CommandManager.literal("on").executes(context -> {
+            .then(Commands.literal("on").executes(context -> {
                 runtime().setEnabled(true);
-                context.getSource().sendFeedback(() -> Text.literal(
-                    "ChronoFlux 时序流 enabled.").formatted(Formatting.GREEN), true);
+                context.getSource().sendSuccess(() -> Component.literal(
+                    "ChronoFlux 时序流 enabled.").withStyle(ChatFormatting.GREEN), true);
                 return 1;
             }))
-            .then(CommandManager.literal("off").executes(context -> {
+            .then(Commands.literal("off").executes(context -> {
                 runtime().setEnabled(false);
-                context.getSource().sendFeedback(() -> Text.literal(
-                    "ChronoFlux 时序流 disabled (all domains return to 1.0x).").formatted(Formatting.YELLOW), true);
+                context.getSource().sendSuccess(() -> Component.literal(
+                    "ChronoFlux 时序流 disabled (all domains return to 1.0x).").withStyle(ChatFormatting.YELLOW), true);
                 return 1;
             }))
-            .then(CommandManager.literal("set")
-                .then(CommandManager.argument("action", StringArgumentType.word())
-                    .suggests((context, builder) -> CommandSource.suggestMatching(ACTION_IDS, builder))
-                    .then(CommandManager.argument("domain", StringArgumentType.word())
-                        .suggests((context, builder) -> CommandSource.suggestMatching(DOMAIN_IDS, builder))
-                        .then(CommandManager.argument("coefficient", DoubleArgumentType.doubleArg(-50.0, 50.0))
+            .then(Commands.literal("set")
+                .then(Commands.argument("action", StringArgumentType.word())
+                    .suggests((context, builder) -> SharedSuggestionProvider.suggest(ACTION_IDS, builder))
+                    .then(Commands.argument("domain", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(DOMAIN_IDS, builder))
+                        .then(Commands.argument("coefficient", DoubleArgumentType.doubleArg(-50.0, 50.0))
                             .executes(ChronoFluxCommand::setCoefficient)))))
-            .then(CommandManager.literal("simulate")
-                .then(CommandManager.argument("action", StringArgumentType.word())
-                    .suggests((context, builder) -> CommandSource.suggestMatching(ACTION_IDS, builder))
-                    .then(CommandManager.argument("rate", DoubleArgumentType.doubleArg(0.0, 1000.0))
+            .then(Commands.literal("simulate")
+                .then(Commands.argument("action", StringArgumentType.word())
+                    .suggests((context, builder) -> SharedSuggestionProvider.suggest(ACTION_IDS, builder))
+                    .then(Commands.argument("rate", DoubleArgumentType.doubleArg(0.0, 1000.0))
                         .executes(context -> simulate(context, 10))
-                        .then(CommandManager.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
                             .executes(context -> simulate(context,
                                 IntegerArgumentType.getInteger(context, "seconds")))))))
-            .then(CommandManager.literal("force")
-                .then(CommandManager.argument("domain", StringArgumentType.word())
-                    .suggests((context, builder) -> CommandSource.suggestMatching(DOMAIN_IDS, builder))
-                    .then(CommandManager.argument("multiplier", DoubleArgumentType.doubleArg(0.0, 32.0))
+            .then(Commands.literal("force")
+                .then(Commands.argument("domain", StringArgumentType.word())
+                    .suggests((context, builder) -> SharedSuggestionProvider.suggest(DOMAIN_IDS, builder))
+                    .then(Commands.argument("multiplier", DoubleArgumentType.doubleArg(0.0, 32.0))
                         .executes(context -> force(context, 10))
-                        .then(CommandManager.argument("seconds", IntegerArgumentType.integer(1, 3600))
+                        .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
                             .executes(context -> force(context,
                                 IntegerArgumentType.getInteger(context, "seconds")))))))
-            .then(CommandManager.literal("reset").executes(context -> {
+            .then(Commands.literal("reset").executes(context -> {
                 runtime().clearForced();
                 runtime().clearSimulation();
-                context.getSource().sendFeedback(() -> Text.literal(
-                    "Debug overrides cleared.").formatted(Formatting.GREEN), true);
+                context.getSource().sendSuccess(() -> Component.literal(
+                    "Debug overrides cleared.").withStyle(ChatFormatting.GREEN), true);
                 return 1;
             }))
-            .then(CommandManager.literal("actions").executes(context -> listActions(context.getSource())))
-            .then(CommandManager.literal("slot")
-                .then(CommandManager.literal("list").executes(context -> listSlots(context.getSource())))
-                .then(CommandManager.literal("next").executes(context -> nextSlot(context.getSource())))
-                .then(CommandManager.literal("save")
-                    .then(CommandManager.argument("slot", IntegerArgumentType.integer(1, 4))
+            .then(Commands.literal("actions").executes(context -> listActions(context.getSource())))
+            .then(Commands.literal("slot")
+                .then(Commands.literal("list").executes(context -> listSlots(context.getSource())))
+                .then(Commands.literal("next").executes(context -> nextSlot(context.getSource())))
+                .then(Commands.literal("save")
+                    .then(Commands.argument("slot", IntegerArgumentType.integer(1, 4))
                         .executes(context -> saveSlot(context.getSource(),
                             IntegerArgumentType.getInteger(context, "slot")))))
-                .then(CommandManager.literal("load")
-                    .then(CommandManager.argument("slot", IntegerArgumentType.integer(1, 4))
+                .then(Commands.literal("load")
+                    .then(Commands.argument("slot", IntegerArgumentType.integer(1, 4))
                         .executes(context -> loadSlot(context.getSource(),
                             IntegerArgumentType.getInteger(context, "slot"))))))
-            .then(CommandManager.literal("code")
-                .then(CommandManager.literal("export").executes(context -> exportCode(context.getSource())))
-                .then(CommandManager.literal("import")
-                    .then(CommandManager.argument("code", StringArgumentType.greedyString())
+            .then(Commands.literal("code")
+                .then(Commands.literal("export").executes(context -> exportCode(context.getSource())))
+                .then(Commands.literal("import")
+                    .then(Commands.argument("code", StringArgumentType.greedyString())
                         .executes(context -> importCode(context.getSource(),
                             StringArgumentType.getString(context, "code")))))));
     }
 
-    private static int listSlots(ServerCommandSource source) {
-        source.sendFeedback(() -> Text.literal("ChronoFlux 时序流 action slots: " + runtime().actionSlotSummary())
-            .formatted(Formatting.GOLD), false);
-        source.sendFeedback(() -> Text.literal(
+    private static int listSlots(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.literal("ChronoFlux 时序流 action slots: " + runtime().actionSlotSummary())
+            .withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> Component.literal(
                 "Use /chronoflux slot save <1-4>, /chronoflux slot load <1-4>, or the cycle-slot keybind (F6).")
-            .formatted(Formatting.GRAY), false);
+            .withStyle(ChatFormatting.GRAY), false);
         return 1;
     }
 
-    private static int saveSlot(ServerCommandSource source, int slot) {
+    private static int saveSlot(CommandSourceStack source, int slot) {
         try {
             if (!runtime().saveActionSlot(slot - 1)) {
-                source.sendError(Text.literal("槽位必须在 1-4 之间。"));
+                source.sendFailure(Component.literal("槽位必须在 1-4 之间。"));
                 return 0;
             }
         } catch (RuntimeException e) {
-            source.sendError(Text.literal("无法生成时序码：" + e.getMessage()));
+            source.sendFailure(Component.literal("无法生成时序码：" + e.getMessage()));
             return 0;
         }
-        source.sendFeedback(() -> Text.literal("已将当前 actions 保存到槽位 " + slot + "。")
-            .formatted(Formatting.GREEN), true);
+        source.sendSuccess(() -> Component.literal("已将当前 actions 保存到槽位 " + slot + "。")
+            .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
-    private static int loadSlot(ServerCommandSource source, int slot) {
+    private static int loadSlot(CommandSourceStack source, int slot) {
         if (!runtime().loadActionSlot(slot - 1)) {
-            source.sendError(Text.literal("槽位 " + slot + " 为空或时序码无效。"));
+            source.sendFailure(Component.literal("槽位 " + slot + " 为空或时序码无效。"));
             return 0;
         }
-        source.sendFeedback(() -> Text.literal("已载入槽位 " + slot + " 的 actions 配置。")
-            .formatted(Formatting.GREEN), true);
+        source.sendSuccess(() -> Component.literal("已载入槽位 " + slot + " 的 actions 配置。")
+            .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
-    private static int nextSlot(ServerCommandSource source) {
+    private static int nextSlot(CommandSourceStack source) {
         int next = runtime().cycleActionSlot();
         if (next < 0) {
-            source.sendError(Text.literal("没有已保存的时序槽位。先用 /chronoflux slot save 1 保存一个。"));
+            source.sendFailure(Component.literal("没有已保存的时序槽位。先用 /chronoflux slot save 1 保存一个。"));
             return 0;
         }
-        source.sendFeedback(() -> Text.literal("已切换到槽位 " + next + " 的 actions 配置。")
-            .formatted(Formatting.GREEN), true);
+        source.sendSuccess(() -> Component.literal("已切换到槽位 " + next + " 的 actions 配置。")
+            .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
-    private static int exportCode(ServerCommandSource source) {
+    private static int exportCode(CommandSourceStack source) {
         try {
             String code = runtime().exportActionCode();
-            source.sendFeedback(() -> Text.literal("ChronoFlux 时序流 时序码（" + code.length() + " 字符，仅包含 actions）：")
-                .formatted(Formatting.GOLD), false);
-            source.sendFeedback(() -> Text.literal(code).formatted(Formatting.YELLOW), false);
-            source.sendFeedback(() -> Text.literal("用 /chronoflux code import <时序码> 导入。")
-                .formatted(Formatting.GRAY), false);
+            source.sendSuccess(() -> Component.literal("ChronoFlux 时序流 时序码（" + code.length() + " 字符，仅包含 actions）：")
+                .withStyle(ChatFormatting.GOLD), false);
+            source.sendSuccess(() -> Component.literal(code).withStyle(ChatFormatting.YELLOW), false);
+            source.sendSuccess(() -> Component.literal("用 /chronoflux code import <时序码> 导入。")
+                .withStyle(ChatFormatting.GRAY), false);
             return 1;
         } catch (RuntimeException e) {
-            source.sendError(Text.literal("已放弃导出：时序码过长或无效（" + e.getMessage() + "）。"));
+            source.sendFailure(Component.literal("已放弃导出：时序码过长或无效（" + e.getMessage() + "）。"));
             return 0;
         }
     }
 
-    private static int importCode(ServerCommandSource source, String code) {
+    private static int importCode(CommandSourceStack source, String code) {
         try {
             int length = runtime().importActionCode(code);
-            source.sendFeedback(() -> Text.literal(
+            source.sendSuccess(() -> Component.literal(
                     "已从时序码导入 actions（" + length + " 字符）；采样、上下限和其它设置保持不变。")
-                .formatted(Formatting.GREEN), true);
+                .withStyle(ChatFormatting.GREEN), true);
             return 1;
         } catch (RuntimeException e) {
-            source.sendError(Text.literal("时序码导入失败：" + e.getMessage()));
+            source.sendFailure(Component.literal("时序码导入失败：" + e.getMessage()));
             return 0;
         }
     }
@@ -186,23 +185,20 @@ public final class ChronoFluxCommand {
     }
 
     private static String modVersion() {
-        return net.fabricmc.loader.api.FabricLoader.getInstance()
-            .getModContainer(ChronoFlux.MOD_ID)
-            .map(container -> container.getMetadata().getVersion().getFriendlyString())
-            .orElse("dev");
+        return "1.2.0+neoforge";
     }
 
-    private static int status(ServerCommandSource source) {
+    private static int status(CommandSourceStack source) {
         ChronoFluxRuntime runtime = runtime();
         if (runtime == null) {
-            source.sendError(Text.literal("ChronoFlux 时序流 is not initialized."));
+            source.sendFailure(Component.literal("ChronoFlux 时序流 is not initialized."));
             return 0;
         }
         ChronoConfig config = runtime.config();
-        int players = source.getServer().getPlayerManager().getPlayerList().size();
+        int players = source.getServer().getPlayerList().getPlayers().size();
         double windowSeconds = config.sampling.windowTicks / 20.0;
 
-        source.sendFeedback(() -> Text.literal(String.format(
+        source.sendSuccess(() -> Component.literal(String.format(
                 "ChronoFlux 时序流 %s | %s | window %.1fs (%d ticks) | eval %d ticks | %s | players %d",
                 modVersion(),
                 config.enabled ? "ENABLED" : "DISABLED",
@@ -211,19 +207,19 @@ public final class ChronoFluxCommand {
                 config.sampling.evaluateEveryTicks,
                 config.aggregationMode(),
                 players))
-            .formatted(Formatting.GOLD), false);
+            .withStyle(ChatFormatting.GOLD), false);
 
         for (Domain domain : Domain.ALL) {
             double current = runtime.effectiveMultiplier(domain);
             double target = runtime.engine().target(domain);
-            Formatting color = current > 1.0001 ? Formatting.GREEN : current < 0.9999 ? Formatting.AQUA : Formatting.GRAY;
-            source.sendFeedback(() -> Text.literal(String.format(
+            ChatFormatting color = current > 1.0001 ? ChatFormatting.GREEN : current < 0.9999 ? ChatFormatting.AQUA : ChatFormatting.GRAY;
+            source.sendSuccess(() -> Component.literal(String.format(
                     "  %-5s %6.3fx  (target %.3fx, log %+.3f)",
                     domain.name(), current, target, runtime.engine().lastLogContribution(domain)))
-                .formatted(color), false);
+                .withStyle(color), false);
         }
 
-        source.sendFeedback(() -> Text.literal("  Top contributions (rate/s -> log):").formatted(Formatting.DARK_GRAY), false);
+        source.sendSuccess(() -> Component.literal("  Top contributions (rate/s -> log):").withStyle(ChatFormatting.DARK_GRAY), false);
         double[] rates = runtime.lastRates();
         List<Contribution> top = new java.util.ArrayList<>();
         for (ActionType action : ActionType.ALL) {
@@ -248,30 +244,30 @@ public final class ChronoFluxCommand {
             if (shown++ >= 6) {
                 break;
             }
-            source.sendFeedback(() -> Text.literal(String.format(
+            source.sendSuccess(() -> Component.literal(String.format(
                     "    %-9s %8.2f/s  %s %+.3f",
                     contribution.action.id(), contribution.rate,
                     contribution.domain.name(), contribution.log))
-                .formatted(Formatting.DARK_GRAY), false);
+                .withStyle(ChatFormatting.DARK_GRAY), false);
         }
         if (top.isEmpty()) {
-            source.sendFeedback(() -> Text.literal("    (no measured activity)").formatted(Formatting.DARK_GRAY), false);
+            source.sendSuccess(() -> Component.literal("    (no measured activity)").withStyle(ChatFormatting.DARK_GRAY), false);
         }
         return 1;
     }
 
-    private static int setCoefficient(CommandContext<ServerCommandSource> context) {
+    private static int setCoefficient(CommandContext<CommandSourceStack> context) {
         String actionId = StringArgumentType.getString(context, "action");
         String domainId = StringArgumentType.getString(context, "domain");
         double value = DoubleArgumentType.getDouble(context, "coefficient");
         ActionType action = ActionType.byId(actionId);
         Domain domain = Domain.byId(domainId);
         if (action == null) {
-            context.getSource().sendError(Text.literal("Unknown action '" + actionId + "'. Use /chronoflux actions."));
+            context.getSource().sendFailure(Component.literal("Unknown action '" + actionId + "'. Use /chronoflux actions."));
             return 0;
         }
         if (domain == null) {
-            context.getSource().sendError(Text.literal("Unknown domain '" + domainId + "'. Use mob, block or world."));
+            context.getSource().sendFailure(Component.literal("Unknown domain '" + domainId + "'. Use mob, block or world."));
             return 0;
         }
         ChronoConfig config = runtime().config();
@@ -279,54 +275,54 @@ public final class ChronoFluxCommand {
         actionConfig.coefficients.set(domain, value);
         config.normalize();
         runtime().saveConfig();
-        context.getSource().sendFeedback(() -> Text.literal(String.format(
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
                 "Set %s.%s coefficient to %.4f.", action.id(), domain.id(), value))
-            .formatted(Formatting.GREEN), true);
+            .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 
-    private static int simulate(CommandContext<ServerCommandSource> context, int seconds) {
+    private static int simulate(CommandContext<CommandSourceStack> context, int seconds) {
         String actionId = StringArgumentType.getString(context, "action");
         double rate = DoubleArgumentType.getDouble(context, "rate");
         ActionType action = ActionType.byId(actionId);
         if (action == null) {
-            context.getSource().sendError(Text.literal("Unknown action '" + actionId + "'."));
+            context.getSource().sendFailure(Component.literal("Unknown action '" + actionId + "'."));
             return 0;
         }
         runtime().simulate(action, rate, seconds);
-        context.getSource().sendFeedback(() -> Text.literal(String.format(
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
                 "Simulating %s at %.2f/s for %ds (debug override).", action.id(), rate, seconds))
-            .formatted(Formatting.YELLOW), false);
+            .withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 
-    private static int force(CommandContext<ServerCommandSource> context, int seconds) {
+    private static int force(CommandContext<CommandSourceStack> context, int seconds) {
         String domainId = StringArgumentType.getString(context, "domain");
         double multiplier = DoubleArgumentType.getDouble(context, "multiplier");
         Domain domain = Domain.byId(domainId);
         if (domain == null) {
-            context.getSource().sendError(Text.literal("Unknown domain '" + domainId + "'."));
+            context.getSource().sendFailure(Component.literal("Unknown domain '" + domainId + "'."));
             return 0;
         }
         runtime().force(domain, multiplier, seconds);
-        context.getSource().sendFeedback(() -> Text.literal(String.format(
+        context.getSource().sendSuccess(() -> Component.literal(String.format(
                 "Forcing %s to %.3fx for %ds (debug override).", domain.id(), multiplier, seconds))
-            .formatted(Formatting.YELLOW), false);
+            .withStyle(ChatFormatting.YELLOW), false);
         return 1;
     }
 
-    private static int listActions(ServerCommandSource source) {
+    private static int listActions(CommandSourceStack source) {
         ChronoConfig config = runtime().config();
-        source.sendFeedback(() -> Text.literal("ChronoFlux 时序流 actions (coefficients are log units per unit/s):")
-            .formatted(Formatting.GOLD), false);
+        source.sendSuccess(() -> Component.literal("ChronoFlux 时序流 actions (coefficients are log units per unit/s):")
+            .withStyle(ChatFormatting.GOLD), false);
         for (ActionType action : ActionType.ALL) {
             ChronoConfig.ActionConfig entry = config.actions.get(action.id());
-            source.sendFeedback(() -> Text.literal(String.format(
+            source.sendSuccess(() -> Component.literal(String.format(
                     "  %-9s %s  mob %.3f  block %.3f  world %.3f  (%s)",
                     action.id(), entry.enabled ? "on " : "off",
                     entry.coefficients.mob, entry.coefficients.block, entry.coefficients.world,
                     action.unit()))
-                .formatted(Formatting.GRAY), false);
+                .withStyle(ChatFormatting.GRAY), false);
         }
         return 1;
     }

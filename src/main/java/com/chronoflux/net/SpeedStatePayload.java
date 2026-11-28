@@ -1,15 +1,11 @@
 package com.chronoflux.net;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
-/**
- * Snapshot of the three domain multipliers, pushed to clients every half second.
- * HUD layout and styling are client-side (config/chronoflux-client.json).
- */
+/** Snapshot of the three domain multipliers, pushed to clients every half second. */
 public record SpeedStatePayload(
     float mob,
     float block,
@@ -19,11 +15,11 @@ public record SpeedStatePayload(
     float targetWorld,
     boolean enabled,
     boolean active
-) implements CustomPayload {
-    public static final CustomPayload.Id<SpeedStatePayload> ID =
-        new CustomPayload.Id<>(Identifier.of("chronoflux", "speed_state"));
+) implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<SpeedStatePayload> TYPE =
+        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("chronoflux", "speed_state"));
 
-    public static final PacketCodec<RegistryByteBuf, SpeedStatePayload> CODEC = CustomPayload.codecOf(
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpeedStatePayload> CODEC = CustomPacketPayload.codec(
         (payload, buffer) -> {
             buffer.writeFloat(payload.mob);
             buffer.writeFloat(payload.block);
@@ -46,11 +42,7 @@ public record SpeedStatePayload(
     );
 
     @Override
-    public CustomPayload.Id<? extends CustomPayload> getId() {
-        return ID;
-    }
-
-    public static void registerType() {
-        PayloadTypeRegistry.playS2C().register(ID, CODEC);
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

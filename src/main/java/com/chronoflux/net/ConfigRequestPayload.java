@@ -1,25 +1,20 @@
 package com.chronoflux.net;
 
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.packet.CustomPayload;
-import net.minecraft.util.Identifier;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 
 /** Client -> server: "send me the current config". */
-public record ConfigRequestPayload() implements CustomPayload {
-    public static final CustomPayload.Id<ConfigRequestPayload> ID =
-        new CustomPayload.Id<>(Identifier.of("chronoflux", "config_request"));
+public record ConfigRequestPayload() implements CustomPacketPayload {
+    public static final CustomPacketPayload.Type<ConfigRequestPayload> TYPE =
+        new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath("chronoflux", "config_request"));
 
-    public static final PacketCodec<RegistryByteBuf, ConfigRequestPayload> CODEC =
-        CustomPayload.codecOf((payload, buffer) -> { }, buffer -> new ConfigRequestPayload());
+    public static final StreamCodec<RegistryFriendlyByteBuf, ConfigRequestPayload> CODEC =
+        CustomPacketPayload.codec((payload, buffer) -> { }, buffer -> new ConfigRequestPayload());
 
     @Override
-    public CustomPayload.Id<? extends CustomPayload> getId() {
-        return ID;
-    }
-
-    public static void registerType() {
-        PayloadTypeRegistry.playC2S().register(ID, CODEC);
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
     }
 }

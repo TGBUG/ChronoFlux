@@ -3,13 +3,13 @@
   "package": "com.chronoflux.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerWorldMixin",
-    "WorldMixin",
-    "WorldTickSchedulerMixin",
-    "ServerPlayNetworkHandlerMixin",
+    "ServerLevelMixin",
+    "LevelMixin",
+    "LevelTicksMixin",
+    "ServerGamePacketListenerImplMixin",
     "BlockItemMixin",
     "ItemStackMixin",
-    "ServerPlayerEntityMixin"
+    "ServerPlayerMixin"
   ],
   "client": [],
   "server": [],

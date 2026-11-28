@@ -16,10 +16,10 @@ import dev.isxander.yacl3.api.controller.EnumDropdownControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.option.ControlsOptionsScreen;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +40,7 @@ public final class YaclConfigScreen {
     public static Screen create(Screen parent, ClientConfig client, ChronoConfig server,
                                 boolean canEditServer, Consumer<ChronoConfig> serverSaver) {
         YetAnotherConfigLib.Builder builder = YetAnotherConfigLib.createBuilder()
-            .title(Text.translatable("chronoflux.config.title"))
+            .title(Component.translatable("chronoflux.config.title"))
             .save(() -> {
                 ClientSettings.replace(client);
                 if (server != null && canEditServer && serverSaver != null) {
@@ -60,13 +60,13 @@ public final class YaclConfigScreen {
             builder.category(advancedCategory(server));
         } else if (server != null) {
             builder.category(ConfigCategory.createBuilder()
-                .name(Text.translatable("chronoflux.config.category.server_readonly"))
-                .option(LabelOption.create(Text.translatable("chronoflux.config.server_readonly")))
+                .name(Component.translatable("chronoflux.config.category.server_readonly"))
+                .option(LabelOption.create(Component.translatable("chronoflux.config.server_readonly")))
                 .build());
         } else {
             builder.category(ConfigCategory.createBuilder()
-                .name(Text.translatable("chronoflux.config.category.server"))
-                .option(LabelOption.create(Text.translatable("chronoflux.config.no_server_mod")))
+                .name(Component.translatable("chronoflux.config.category.server"))
+                .option(LabelOption.create(Component.translatable("chronoflux.config.no_server_mod")))
                 .build());
         }
 
@@ -75,78 +75,78 @@ public final class YaclConfigScreen {
 
     private static ConfigCategory actionCodeCategory(ChronoConfig server) {
         OptionGroup.Builder slots = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.presets"))
-            .description(OptionDescription.of(Text.literal(
+            .name(Component.translatable("chronoflux.config.group.presets"))
+            .description(OptionDescription.of(Component.literal(
                 "Each slot stores only the 18 action settings as a compact 时序码. F6 cycles to the next saved slot.")));
 
         for (int i = 0; i < 4; i++) {
             final int slot = i;
             slots.option(ButtonOption.createBuilder()
-                .name(Text.translatable("chronoflux.config.slot_save", i + 1))
-                .text(Text.translatable("chronoflux.config.slot_save.button"))
-                .description(OptionDescription.of(Text.literal("Save the current actions to slot " + (i + 1) + ".")))
+                .name(Component.translatable("chronoflux.config.slot_save", i + 1))
+                .text(Component.translatable("chronoflux.config.slot_save.button"))
+                .description(OptionDescription.of(Component.literal("Save the current actions to slot " + (i + 1) + ".")))
                 .action(screen -> {
                     try {
                         server.actionSlots.set(slot, encodeActions(server));
                         server.activeActionSlot = slot;
-                        notifyHud(Text.literal("已保存到槽位 " + (slot + 1)));
+                        notifyHud(Component.literal("已保存到槽位 " + (slot + 1)));
                     } catch (RuntimeException e) {
-                        notifyHud(Text.literal("保存失败：" + e.getMessage()));
+                        notifyHud(Component.literal("保存失败：" + e.getMessage()));
                     }
                 })
                 .build());
             slots.option(ButtonOption.createBuilder()
-                .name(Text.translatable("chronoflux.config.slot_load", i + 1))
-                .text(Text.translatable("chronoflux.config.slot_load.button"))
-                .description(OptionDescription.of(Text.literal("Load actions from slot " + (i + 1) + ".")))
+                .name(Component.translatable("chronoflux.config.slot_load", i + 1))
+                .text(Component.translatable("chronoflux.config.slot_load.button"))
+                .description(OptionDescription.of(Component.literal("Load actions from slot " + (i + 1) + ".")))
                 .action(screen -> {
                     String code = server.actionSlots.get(slot);
                     if (code == null || code.isBlank()) {
-                        notifyHud(Text.literal("槽位 " + (slot + 1) + " 为空"));
+                        notifyHud(Component.literal("槽位 " + (slot + 1) + " 为空"));
                         return;
                     }
                     try {
                         applyDecodedActions(server, ActionCodec.decode(code));
                         server.activeActionSlot = slot;
-                        notifyHud(Text.literal("已载入槽位 " + (slot + 1) + "，点击 Done 保存"));
+                        notifyHud(Component.literal("已载入槽位 " + (slot + 1) + "，点击 Done 保存"));
                     } catch (RuntimeException e) {
-                        notifyHud(Text.literal("载入失败：" + e.getMessage()));
+                        notifyHud(Component.literal("载入失败：" + e.getMessage()));
                     }
                 })
                 .build());
         }
 
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.code"))
-            .option(LabelOption.create(Text.translatable("chronoflux.config.code_hint")))
+            .name(Component.translatable("chronoflux.config.category.code"))
+            .option(LabelOption.create(Component.translatable("chronoflux.config.code_hint")))
             .option(ButtonOption.createBuilder()
-                .name(Text.translatable("chronoflux.config.code_copy"))
-                .text(Text.translatable("chronoflux.config.code_copy"))
-                .description(OptionDescription.of(Text.literal(
+                .name(Component.translatable("chronoflux.config.code_copy"))
+                .text(Component.translatable("chronoflux.config.code_copy"))
+                .description(OptionDescription.of(Component.literal(
                     "Copy the current actions as a compact, checksummed 时序码 to the clipboard.")))
                 .action(screen -> {
                     try {
                         String code = encodeActions(server);
-                        MinecraftClient.getInstance().keyboard.setClipboard(code);
-                        notifyHud(Text.literal("时序码已复制（" + code.length() + " 字符）"));
+                        Minecraft.getInstance().keyboardHandler.setClipboard(code);
+                        notifyHud(Component.literal("时序码已复制（" + code.length() + " 字符）"));
                     } catch (RuntimeException e) {
-                        notifyHud(Text.literal("已放弃导出：" + e.getMessage()));
+                        notifyHud(Component.literal("已放弃导出：" + e.getMessage()));
                     }
                 })
                 .build())
             .option(ButtonOption.createBuilder()
-                .name(Text.translatable("chronoflux.config.code_import"))
-                .text(Text.translatable("chronoflux.config.code_import"))
-                .description(OptionDescription.of(Text.literal(
+                .name(Component.translatable("chronoflux.config.code_import"))
+                .text(Component.translatable("chronoflux.config.code_import"))
+                .description(OptionDescription.of(Component.literal(
                     "Read a 时序码 from the clipboard and replace only the action settings.")))
                 .action(screen -> {
                     try {
-                        String code = MinecraftClient.getInstance().keyboard.getClipboard();
+                        String code = Minecraft.getInstance().keyboardHandler.getClipboard();
                         applyDecodedActions(server, ActionCodec.decode(code));
                         server.activeActionSlot = -1;
-                        notifyHud(Text.literal("已从剪贴板导入 actions，点击 Done 保存"));
+                        notifyHud(Component.literal("已从剪贴板导入 actions，点击 Done 保存"));
                     } catch (RuntimeException e) {
-                        notifyHud(Text.literal("导入失败：" + e.getMessage()));
+                        notifyHud(Component.literal("导入失败：" + e.getMessage()));
                     }
                 })
                 .build())
@@ -184,10 +184,10 @@ public final class YaclConfigScreen {
         server.normalize();
     }
 
-    private static void notifyHud(Text message) {
-        MinecraftClient minecraft = MinecraftClient.getInstance();
-        if (minecraft != null && minecraft.inGameHud != null) {
-            minecraft.inGameHud.setOverlayMessage(message, false);
+    private static void notifyHud(Component message) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft != null) {
+            minecraft.gui.setOverlayMessage(message, false);
         }
     }
 
@@ -195,7 +195,7 @@ public final class YaclConfigScreen {
 
     private static ConfigCategory hudCategory(ClientConfig client) {
         OptionGroup.Builder layout = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.hud_layout"))
+            .name(Component.translatable("chronoflux.config.group.hud_layout"))
             .option(bool("hud_enabled", "Show the on-screen speed panel.", CLIENT_DEFAULTS.hudEnabled,
                 () -> client.hudEnabled, value -> client.hudEnabled = value))
             .option(intField("hud_x", "Horizontal GUI position.", CLIENT_DEFAULTS.x, -4096, 4096,
@@ -208,7 +208,7 @@ public final class YaclConfigScreen {
                 () -> client.backgroundOpacity, value -> client.backgroundOpacity = value));
 
         OptionGroup.Builder style = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.hud_style"))
+            .name(Component.translatable("chronoflux.config.group.hud_style"))
             .option(bool("hud_border", "Draw a thin panel border.", CLIENT_DEFAULTS.showBorder,
                 () -> client.showBorder, value -> client.showBorder = value))
             .option(bool("hud_title", "Show the ChronoFlux title row.", CLIENT_DEFAULTS.showTitle,
@@ -222,19 +222,19 @@ public final class YaclConfigScreen {
             .option(bool("hud_unavailable", "Show a hint when the server does not run ChronoFlux.", CLIENT_DEFAULTS.showUnavailableHint,
                 () -> client.showUnavailableHint, value -> client.showUnavailableHint = value))
             .option(ButtonOption.createBuilder()
-                .name(Text.translatable("chronoflux.config.edit_key"))
-                .text(Text.translatable("chronoflux.config.edit_key.button"))
-                .description(OptionDescription.of(Text.literal(
+                .name(Component.translatable("chronoflux.config.edit_key"))
+                .text(Component.translatable("chronoflux.config.edit_key.button"))
+                .description(OptionDescription.of(Component.literal(
                     "The HUD toggle key is a normal Minecraft keybind (category ChronoFlux). "
                         + "This shortcut opens the vanilla controls screen; changes take effect immediately.")))
                 .action(screen -> {
-                    MinecraftClient minecraft = MinecraftClient.getInstance();
-                    minecraft.setScreen(new ControlsOptionsScreen(screen, minecraft.options));
+                    Minecraft minecraft = Minecraft.getInstance();
+                    minecraft.setScreen(new ControlsScreen(screen, minecraft.options));
                 })
                 .build());
 
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.hud"))
+            .name(Component.translatable("chronoflux.config.category.hud"))
             .group(layout.build())
             .group(style.build())
             .build();
@@ -242,7 +242,7 @@ public final class YaclConfigScreen {
 
     private static ConfigCategory generalCategory(ChronoConfig server) {
         OptionGroup.Builder main = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.main"))
+            .name(Component.translatable("chronoflux.config.group.main"))
             .option(bool("enabled", "Master switch. Disabling returns every domain to 1.0x immediately.",
                 SERVER_DEFAULTS.enabled, () -> server.enabled, value -> server.enabled = value))
             .option(bool("debug", "Log measured rates once per evaluation.", SERVER_DEFAULTS.debug,
@@ -251,7 +251,7 @@ public final class YaclConfigScreen {
                 SERVER_DEFAULTS.sensitivity, 0.0, 100.0, () -> server.sensitivity, value -> server.sensitivity = value));
 
         OptionGroup.Builder sampling = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.sampling"))
+            .name(Component.translatable("chronoflux.config.group.sampling"))
             .option(intField("window", "Sliding sampling window in ticks (20 ticks = 1 second).",
                 SERVER_DEFAULTS.sampling.windowTicks, 20, 12000,
                 () -> server.sampling.windowTicks, value -> server.sampling.windowTicks = value))
@@ -259,8 +259,8 @@ public final class YaclConfigScreen {
                 SERVER_DEFAULTS.sampling.evaluateEveryTicks, 1, 12000,
                 () -> server.sampling.evaluateEveryTicks, value -> server.sampling.evaluateEveryTicks = value))
             .option(Option.<AggregationMode>createBuilder()
-                .name(Text.translatable("chronoflux.config.aggregation"))
-                .description(OptionDescription.of(Text.literal(
+                .name(Component.translatable("chronoflux.config.aggregation"))
+                .description(OptionDescription.of(Component.literal(
                     "AVERAGE: mean per online player. SUM: all players add up. MAX: busiest player drives.")))
                 .binding(AggregationMode.byId(SERVER_DEFAULTS.sampling.aggregation),
                     () -> AggregationMode.byId(server.sampling.aggregation),
@@ -269,13 +269,13 @@ public final class YaclConfigScreen {
                 .build());
 
         OptionGroup.Builder smoothing = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.smoothing"))
+            .name(Component.translatable("chronoflux.config.group.smoothing"))
             .option(doubleField("half_life", "Exponential smoothing half-life in ticks. 0 = instant.",
                 SERVER_DEFAULTS.smoothing.halfLifeTicks, 0.0, 12000.0,
                 () -> server.smoothing.halfLifeTicks, value -> server.smoothing.halfLifeTicks = value));
 
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.general"))
+            .name(Component.translatable("chronoflux.config.category.general"))
             .group(main.build())
             .group(sampling.build())
             .group(smoothing.build())
@@ -284,7 +284,7 @@ public final class YaclConfigScreen {
 
     private static ConfigCategory limitsCategory(ChronoConfig server) {
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.limits"))
+            .name(Component.translatable("chronoflux.config.category.limits"))
             .group(limitGroup(server, "mob"))
             .group(limitGroup(server, "block"))
             .group(limitGroup(server, "world"))
@@ -304,7 +304,7 @@ public final class YaclConfigScreen {
         };
         double hardMax = domain.equals("world") ? 32.0 : 16.0;
         return OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.limit." + domain))
+            .name(Component.translatable("chronoflux.config.group.limit." + domain))
             .option(doubleField("limit_min", "Lower clamp for this domain.", defaults.min, 0.0, hardMax,
                 () -> limit.min, value -> limit.min = value))
             .option(doubleField("limit_max", "Upper clamp for this domain.", defaults.max, 0.0, hardMax,
@@ -314,7 +314,7 @@ public final class YaclConfigScreen {
 
     private static ConfigCategory domainsCategory(ChronoConfig server) {
         OptionGroup.Builder entity = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.entity"))
+            .name(Component.translatable("chronoflux.config.group.entity"))
             .option(bool("affect_players", "Let the MOB domain skip/repeat player ticks too. Experimental.",
                 SERVER_DEFAULTS.domainOptions.entity.affectPlayers,
                 () -> server.domainOptions.entity.affectPlayers,
@@ -325,7 +325,7 @@ public final class YaclConfigScreen {
                 value -> server.domainOptions.entity.maxTicksPerTick = value));
 
         OptionGroup.Builder block = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.block"))
+            .name(Component.translatable("chronoflux.config.group.block"))
             .option(bool("random_ticks", "Scale random ticks (crops, fire, leaf decay).",
                 SERVER_DEFAULTS.domainOptions.block.randomTicks,
                 () -> server.domainOptions.block.randomTicks,
@@ -344,7 +344,7 @@ public final class YaclConfigScreen {
                 value -> server.domainOptions.block.maxPassesPerTick = value));
 
         OptionGroup.Builder world = OptionGroup.createBuilder()
-            .name(Text.translatable("chronoflux.config.group.world"))
+            .name(Component.translatable("chronoflux.config.group.world"))
             .option(bool("day_night", "Scale the day/night clock.", SERVER_DEFAULTS.domainOptions.world.dayNight,
                 () -> server.domainOptions.world.dayNight,
                 value -> server.domainOptions.world.dayNight = value))
@@ -354,7 +354,7 @@ public final class YaclConfigScreen {
                 value -> server.domainOptions.onlyWhenPlayersOnline = value));
 
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.domains"))
+            .name(Component.translatable("chronoflux.config.category.domains"))
             .group(entity.build())
             .group(block.build())
             .group(world.build())
@@ -372,8 +372,8 @@ public final class YaclConfigScreen {
             double defaultBlock = action.defaultCoefficient(com.chronoflux.core.Domain.BLOCK);
             double defaultWorld = action.defaultCoefficient(com.chronoflux.core.Domain.WORLD);
             groups.add(OptionGroup.createBuilder()
-                .name(Text.translatable("chronoflux.action." + action.id()))
-                .description(OptionDescription.of(Text.literal(action.unit())))
+                .name(Component.translatable("chronoflux.action." + action.id()))
+                .description(OptionDescription.of(Component.literal(action.unit())))
                 .collapsed(true)
                 .option(bool("action_enabled", "Feed this action into the speed calculation.",
                     true, () -> entry.enabled, value -> entry.enabled = value))
@@ -386,17 +386,17 @@ public final class YaclConfigScreen {
                 .build());
         }
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.actions"))
+            .name(Component.translatable("chronoflux.config.category.actions"))
             .groups(groups)
             .build();
     }
 
     private static ConfigCategory advancedCategory(ChronoConfig server) {
         return ConfigCategory.createBuilder()
-            .name(Text.translatable("chronoflux.config.category.advanced"))
+            .name(Component.translatable("chronoflux.config.category.advanced"))
             .option(Option.<Integer>createBuilder()
-                .name(Text.translatable("chronoflux.config.permission"))
-                .description(OptionDescription.of(Text.literal(
+                .name(Component.translatable("chronoflux.config.permission"))
+                .description(OptionDescription.of(Component.literal(
                     "Permission level required for /chronoflux commands and GUI edits.")))
                 .binding(SERVER_DEFAULTS.commands.permissionLevel,
                     () -> server.commands.permissionLevel,
@@ -411,8 +411,8 @@ public final class YaclConfigScreen {
     private static Option<Boolean> bool(String key, String tooltip, boolean defaultValue,
                                        Supplier<Boolean> getter, Consumer<Boolean> setter) {
         return Option.<Boolean>createBuilder()
-            .name(Text.translatable("chronoflux.config." + key))
-            .description(OptionDescription.of(Text.literal(tooltip)))
+            .name(Component.translatable("chronoflux.config." + key))
+            .description(OptionDescription.of(Component.literal(tooltip)))
             .binding(defaultValue, getter, setter)
             .controller(TickBoxControllerBuilder::create)
             .build();
@@ -421,8 +421,8 @@ public final class YaclConfigScreen {
     private static Option<Integer> intField(String key, String tooltip, int defaultValue,
                                             int min, int max, Supplier<Integer> getter, Consumer<Integer> setter) {
         return Option.<Integer>createBuilder()
-            .name(Text.translatable("chronoflux.config." + key))
-            .description(OptionDescription.of(Text.literal(tooltip)))
+            .name(Component.translatable("chronoflux.config." + key))
+            .description(OptionDescription.of(Component.literal(tooltip)))
             .binding(defaultValue, getter, setter)
             .controller(opt -> IntegerFieldControllerBuilder.create(opt).range(min, max))
             .build();
@@ -431,8 +431,8 @@ public final class YaclConfigScreen {
     private static Option<Double> doubleField(String key, String tooltip, double defaultValue,
                                               double min, double max, Supplier<Double> getter, Consumer<Double> setter) {
         return Option.<Double>createBuilder()
-            .name(Text.translatable("chronoflux.config." + key))
-            .description(OptionDescription.of(Text.literal(tooltip)))
+            .name(Component.translatable("chronoflux.config." + key))
+            .description(OptionDescription.of(Component.literal(tooltip)))
             .binding(defaultValue, getter, setter)
             .controller(opt -> DoubleFieldControllerBuilder.create(opt).range(min, max))
             .build();

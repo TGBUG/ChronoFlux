@@ -2,74 +2,75 @@ package com.chronoflux.behavior;
 
 import com.chronoflux.ChronoFluxRuntime;
 import com.chronoflux.core.ActionType;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 /** Registers all server-side behaviour taps that feed the sampling windows. */
 public final class BehaviorEvents {
     private BehaviorEvents() {
     }
 
-    public static void register(ChronoFluxRuntime runtime) {
-        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
-            if (player instanceof ServerPlayerEntity serverPlayer) {
-                runtime.record(serverPlayer, ActionType.MINE, 1.0);
+    public static void register(IEventBus bus, ChronoFluxRuntime runtime) {
+        bus.addListener((BlockEvent.BreakEvent event) -> {
+            if (event.getPlayer() instanceof ServerPlayer player) {
+                runtime.record(player, ActionType.MINE, 1.0);
             }
         });
 
-        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (player instanceof ServerPlayerEntity serverPlayer && entity instanceof LivingEntity) {
-                runtime.record(serverPlayer, ActionType.ATTACK, 1.0);
-            }
-            return ActionResult.PASS;
-        });
-
-        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
-            if (player instanceof ServerPlayerEntity serverPlayer && hand == Hand.MAIN_HAND) {
-                runtime.record(serverPlayer, ActionType.INTERACT, 1.0);
-            }
-            return ActionResult.PASS;
-        });
-
-        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (player instanceof ServerPlayerEntity serverPlayer && hand == Hand.MAIN_HAND) {
-                runtime.record(serverPlayer, ActionType.INTERACT, 1.0);
-            }
-            return ActionResult.PASS;
-        });
-
-        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) -> {
-            if (entity instanceof ServerPlayerEntity serverPlayer && damageTaken > 0.0F) {
-                runtime.record(serverPlayer, ActionType.HURT, 1.0);
+        bus.addListener((AttackEntityEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getTarget() instanceof LivingEntity) {
+                runtime.record(player, ActionType.ATTACK, 1.0);
             }
         });
 
-        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayerEntity serverPlayer) {
-                runtime.record(serverPlayer, ActionType.DEATH, 1.0);
+        bus.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getHand() == InteractionHand.MAIN_HAND) {
+                runtime.record(player, ActionType.INTERACT, 1.0);
+            }
+        });
+
+        bus.addListener((PlayerInteractEvent.EntityInteract event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getHand() == InteractionHand.MAIN_HAND) {
+                runtime.record(player, ActionType.INTERACT, 1.0);
+            }
+        });
+
+        bus.addListener((LivingIncomingDamageEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && event.getAmount() > 0.0F) {
+                runtime.record(player, ActionType.HURT, 1.0);
+            }
+        });
+
+        bus.addListener((LivingDeathEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                runtime.record(player, ActionType.DEATH, 1.0);
                 return;
             }
-            if (source.getAttacker() instanceof ServerPlayerEntity killer) {
+            if (event.getSource().getEntity() instanceof ServerPlayer killer) {
                 runtime.record(killer, ActionType.KILL, 1.0);
             }
         });
 
-        ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> {
-            if (sender != null) {
-                runtime.record(sender, ActionType.CHAT, 1.0);
+        bus.addListener((ServerChatEvent event) -> {
+            if (event.getPlayer() instanceof ServerPlayer player) {
+                runtime.record(player, ActionType.CHAT, 1.0);
             }
         });
 
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> runtime.onPlayerJoin(handler.player));
+        bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                runtime.onPlayerJoin(player);
+            }
+        });
     }
 }

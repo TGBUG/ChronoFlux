@@ -3,7 +3,7 @@ package com.chronoflux.client;
 import com.chronoflux.ChronoFlux;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -25,7 +25,7 @@ public final class ClientSettings {
     }
 
     public static void load() {
-        path = FabricLoader.getInstance().getConfigDir().resolve("chronoflux-client.json");
+        path = FMLPaths.CONFIGDIR.get().resolve("chronoflux-client.json");
         if (!Files.isRegularFile(path)) {
             config = new ClientConfig();
             config.normalize();
@@ -75,7 +75,7 @@ public final class ClientSettings {
 
     public static void save() {
         if (path == null) {
-            path = FabricLoader.getInstance().getConfigDir().resolve("chronoflux-client.json");
+            path = FMLPaths.CONFIGDIR.get().resolve("chronoflux-client.json");
         }
         try {
             Files.createDirectories(path.getParent());

@@ -4,43 +4,66 @@ import com.chronoflux.behavior.BehaviorEvents;
 import com.chronoflux.command.ChronoFluxCommand;
 import com.chronoflux.config.ConfigManager;
 import com.chronoflux.net.ConfigServerNetworking;
-import com.chronoflux.net.SpeedStatePayload;
-import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Mod entrypoint. */
-public final class ChronoFlux implements ModInitializer {
+/** NeoForge entrypoint. */
+@Mod(ChronoFlux.MOD_ID)
+public final class ChronoFlux {
     public static final String MOD_ID = "chronoflux";
     public static final Logger LOGGER = LoggerFactory.getLogger("ChronoFlux 时序流");
 
     private static ConfigManager configManager;
     private static ChronoFluxRuntime runtime;
 
-    @Override
-    public void onInitialize() {
+    public ChronoFlux(IEventBus modEventBus, ModContainer container) {
         configManager = new ConfigManager(
-            FabricLoader.getInstance().getConfigDir().resolve("chronoflux.json"), LOGGER);
+            FMLPaths.CONFIGDIR.get().resolve("chronoflux.json"), LOGGER);
         configManager.loadOrCreate();
 
         runtime = new ChronoFluxRuntime(configManager);
         ChronoFluxHooks.install(runtime);
 
-        SpeedStatePayload.registerType();
-        ConfigServerNetworking.registerTypes();
-        ConfigServerNetworking.registerReceivers();
-        BehaviorEvents.register(runtime);
+        modEventBus.addListener(ConfigServerNetworking::register);
+        BehaviorEvents.register(NeoForge.EVENT_BUS, runtime);
 
-        ServerLifecycleEvents.SERVER_STARTED.register(runtime::onServerStarted);
-        ServerLifecycleEvents.SERVER_STOPPING.register(runtime::onServerStopping);
-        ServerTickEvents.END_SERVER_TICK.register(runtime::onEndServerTick);
-        CommandRegistrationCallback.EVENT.register(ChronoFluxCommand::register);
+        NeoForge.EVENT_BUS.addListener(this::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(this::onServerTick);
+        NeoForge.EVENT_BUS.addListener(this::onRegisterCommands);
+
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            com.chronoflux.client.ChronoFluxClient.init(modEventBus, container);
+        }
 
         LOGGER.info("[ChronoFlux 时序流] Ready (config: {})", configManager.path().toAbsolutePath());
+    }
+
+    private void onServerStarted(ServerStartedEvent event) {
+        runtime.onServerStarted(event.getServer());
+    }
+
+    private void onServerStopping(ServerStoppingEvent event) {
+        runtime.onServerStopping(event.getServer());
+    }
+
+    private void onServerTick(ServerTickEvent.Post event) {
+        runtime.onEndServerTick(event.getServer());
+    }
+
+    private void onRegisterCommands(RegisterCommandsEvent event) {
+        ChronoFluxCommand.register(event.getDispatcher(), event.getBuildContext(), event.getCommandSelection());
     }
 
     public static ChronoFluxRuntime runtime() {

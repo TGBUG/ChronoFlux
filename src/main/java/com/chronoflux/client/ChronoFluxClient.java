@@ -2,85 +2,107 @@ package com.chronoflux.client;
 
 import com.chronoflux.ChronoFlux;
 import com.chronoflux.ChronoFluxRuntime;
-import com.chronoflux.net.ConfigRequestPayload;
+import com.chronoflux.net.ClientPayloadRouter;
+import com.chronoflux.net.ConfigSyncPayload;
 import com.chronoflux.net.SpeedStatePayload;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+import net.neoforged.neoforge.common.NeoForge;
 
-/** Client entrypoint: HUD, keybinds and the optional config screen. */
-public final class ChronoFluxClient implements ClientModInitializer {
-    public static KeyBinding toggleHud;
-    public static KeyBinding openConfig;
-    public static KeyBinding cycleSlot;
+/** Client entrypoint: HUD, keybinds and the optional YACL config screen. */
+public final class ChronoFluxClient {
+    public static KeyMapping toggleHud;
+    public static KeyMapping openConfig;
+    public static KeyMapping cycleSlot;
 
-    @Override
-    public void onInitializeClient() {
+    private ChronoFluxClient() {
+    }
+
+    public static void init(IEventBus modBus, ModContainer container) {
         ClientSettings.load();
 
-        ClientPlayNetworking.registerGlobalReceiver(SpeedStatePayload.ID, (payload, context) ->
-            ClientSpeedState.update(payload));
-        ConfigClient.register();
+        ClientPayloadRouter.speed = ClientSpeedState::update;
+        ClientPayloadRouter.config = ConfigClient::handlePayload;
 
-        HudRenderCallback.EVENT.register(HudOverlay::render);
+        modBus.addListener(ChronoFluxClient::registerKeys);
+        NeoForge.EVENT_BUS.addListener(ChronoFluxClient::onRenderGui);
+        NeoForge.EVENT_BUS.addListener(ChronoFluxClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener(ChronoFluxClient::onLoggingIn);
+        NeoForge.EVENT_BUS.addListener(ChronoFluxClient::onLoggingOut);
 
-        toggleHud = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        container.registerExtensionPoint(IConfigScreenFactory.class,
+            (mod, parent) -> ChronoFluxConfigScreens.open(parent));
+    }
+
+    private static void registerKeys(RegisterKeyMappingsEvent event) {
+        toggleHud = new KeyMapping(
             "key.chronoflux.toggle_hud",
-            InputUtil.Type.KEYSYM,
-            GLFW.GLFW_KEY_F8,
-            "category.chronoflux"));
-
-        openConfig = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_F8,
+            "category.chronoflux");
+        openConfig = new KeyMapping(
             "key.chronoflux.open_config",
-            InputUtil.Type.KEYSYM,
-            GLFW.GLFW_KEY_F7,
-            "category.chronoflux"));
-
-        cycleSlot = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_F7,
+            "category.chronoflux");
+        cycleSlot = new KeyMapping(
             "key.chronoflux.cycle_slot",
-            InputUtil.Type.KEYSYM,
-            GLFW.GLFW_KEY_F6,
-            "category.chronoflux"));
+            InputConstants.Type.KEYSYM,
+            InputConstants.KEY_F6,
+            "category.chronoflux");
+        event.register(toggleHud);
+        event.register(openConfig);
+        event.register(cycleSlot);
+    }
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (toggleHud.wasPressed()) {
-                ClientSettings.toggleHud();
-            }
-            while (openConfig.wasPressed()) {
-                client.setScreen(ChronoFluxConfigScreens.open(client.currentScreen));
-            }
-            while (cycleSlot.wasPressed()) {
-                if (client.getServer() != null) {
-                    client.getServer().execute(() -> {
-                        ChronoFluxRuntime runtime = ChronoFlux.runtime();
-                        if (runtime == null) {
-                            return;
+    private static void onRenderGui(RenderGuiEvent.Post event) {
+        HudOverlay.render(event.getGuiGraphics(), event.getPartialTick());
+    }
+
+    private static void onClientTick(ClientTickEvent.Post event) {
+        Minecraft client = Minecraft.getInstance();
+        while (toggleHud.consumeClick()) {
+            ClientSettings.toggleHud();
+        }
+        while (openConfig.consumeClick()) {
+            client.setScreen(ChronoFluxConfigScreens.open(client.screen));
+        }
+        while (cycleSlot.consumeClick()) {
+            if (client.getSingleplayerServer() != null) {
+                client.getSingleplayerServer().execute(() -> {
+                    ChronoFluxRuntime runtime = ChronoFlux.runtime();
+                    if (runtime == null) {
+                        return;
+                    }
+                    int slot = runtime.cycleActionSlot();
+                    client.execute(() -> {
+                        if (slot > 0) {
+                            client.gui.setOverlayMessage(
+                                net.minecraft.network.chat.Component.literal(
+                                    "ChronoFlux 时序流: 槽位 " + slot), false);
                         }
-                        int slot = runtime.cycleActionSlot();
-                        client.execute(() -> {
-                            if (slot > 0 && client.inGameHud != null) {
-                                client.inGameHud.setOverlayMessage(
-                                    net.minecraft.text.Text.literal(
-                                        "ChronoFlux 时序流: 槽位 " + slot), false);
-                            }
-                        });
                     });
-                } else if (client.player != null && client.player.networkHandler != null) {
-                    client.player.networkHandler.sendCommand("chronoflux slot next");
-                }
+                });
+            } else if (client.player != null && client.player.connection != null) {
+                client.player.connection.sendCommand("chronoflux slot next");
             }
-        });
+        }
+    }
 
-        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
-            ClientSpeedState.reset();
-            ClientSpeedState.serverHasMod = ClientPlayNetworking.canSend(ConfigRequestPayload.ID);
-        });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientSpeedState.reset());
+    private static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        ClientSpeedState.reset();
+        ClientSpeedState.serverHasMod = false;
+    }
+
+    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        ClientSpeedState.reset();
     }
 }
