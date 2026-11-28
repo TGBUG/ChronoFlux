@@ -2,7 +2,7 @@
 
 **Behavior-driven world speed for Minecraft Fabric.** Player activity reshapes mob ticking, block ticking and the day/night clock at three independent, configurable rates.
 
-This branch is the **1.21.1** build. The latest 26.3 build lives on [`main`](https://github.com/TGBUG/ChronoFlux/tree/main).
+This branch is the **1.21.1** build. A NeoForge port lives on the [`1.21.1-neoforge`](https://github.com/TGBUG/ChronoFlux/tree/1.21.1-neoforge) branch (`chronoflux-neoforge-1.2.0+neoforge.jar`). The latest 26.3 build lives on [`main`](https://github.com/TGBUG/ChronoFlux/tree/main).
 
 - Version: **1.2.0**
 - Java: **21**
