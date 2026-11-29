@@ -64,7 +64,7 @@
   "chronoflux.config.coefficient_block": "方块系数",
   "chronoflux.config.coefficient_world": "世界系数",
   "chronoflux.config.permission": "命令权限等级",
-  "chronoflux.config.loading": "正在读取服务器配置…",
+  "chronoflux.config.loading": "ChronoFlux 时序流 · 读取服务器配置",
   "chronoflux.config.saved": "时序流配置已保存",
   "chronoflux.config.saving": "正在提交时序流配置…",
   "chronoflux.config.invalid": "配置无效：%s",
@@ -98,5 +98,10 @@
   "chronoflux.config.slot_load.button": "载入",
   "chronoflux.config.code_copy": "复制当前时序码",
   "chronoflux.config.code_import": "从剪贴板导入时序码",
-  "chronoflux.config.code_hint": "按 F6 切换下一个已保存槽位。每个槽位只保存 18 个动作设置，采样与上下限保持本地不变。"
+  "chronoflux.config.code_hint": "按 F6 切换下一个已保存槽位。每个槽位只保存 18 个动作设置，采样与上下限保持本地不变。",
+  "chronoflux.config.slots.open": "配置槽位",
+  "chronoflux.config.slots.open.button": "管理槽位…",
+  "chronoflux.config.group.forceload": "重生点强加载",
+  "chronoflux.config.force_load_enabled": "重生点强加载",
+  "chronoflux.config.force_load_radius": "强加载半径（区块）"
 }

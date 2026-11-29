@@ -10,6 +10,7 @@ import com.chronoflux.core.RateAggregator;
 import com.chronoflux.core.SlidingWindow;
 import com.chronoflux.core.SpeedEngine;
 import com.chronoflux.net.SpeedStatePayload;
+import com.chronoflux.world.ForcedChunkManager;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -39,6 +40,7 @@ public final class ChronoFluxRuntime {
     private static final int ACTION_COUNT = ActionType.ALL.length;
 
     private final ConfigManager configManager;
+    private final ForcedChunkManager forcedChunks;
     private final SpeedEngine engine = new SpeedEngine();
     private final Map<UUID, PlayerState> playerStates = new java.util.HashMap<>();
     private final Map<ServerWorld, Double> dayAccumulators = new IdentityHashMap<>();
@@ -61,6 +63,7 @@ public final class ChronoFluxRuntime {
 
     public ChronoFluxRuntime(ConfigManager configManager) {
         this.configManager = configManager;
+        this.forcedChunks = new ForcedChunkManager(configManager);
     }
 
     // ------------------------------------------------------------------ lifecycle
@@ -78,11 +81,13 @@ public final class ChronoFluxRuntime {
         this.engine.reset();
         this.playerStates.clear();
         this.dayAccumulators.clear();
+        this.forcedChunks.refresh(server, config());
         ChronoFlux.LOGGER.info("[ChronoFlux 时序流] Attached to server (window {} ticks, eval every {} ticks, aggregation {})",
             config().sampling.windowTicks, config().sampling.evaluateEveryTicks, config().aggregationMode());
     }
 
     public void onServerStopping(MinecraftServer server) {
+        this.forcedChunks.shutdown(server, config());
         this.server = null;
         this.serverThread = null;
         this.playerStates.clear();
@@ -115,6 +120,7 @@ public final class ChronoFluxRuntime {
     public void reloadConfig() {
         configManager.reload();
         resetAfterConfigChange();
+        forcedChunks.refresh(server, config());
         ChronoFlux.LOGGER.info("[ChronoFlux 时序流] Config reloaded (window {}, eval {}, aggregation {})",
             config().sampling.windowTicks, config().sampling.evaluateEveryTicks, config().aggregationMode());
         syncAll();
@@ -131,6 +137,7 @@ public final class ChronoFluxRuntime {
         }
         configManager.replace(replacement);
         resetAfterConfigChange();
+        forcedChunks.refresh(server, config());
         ChronoFlux.LOGGER.info("[ChronoFlux 时序流] Config replaced via GUI (window {}, eval {}, aggregation {})",
             config().sampling.windowTicks, config().sampling.evaluateEveryTicks, config().aggregationMode());
         syncAll();
@@ -195,6 +202,32 @@ public final class ChronoFluxRuntime {
         return true;
     }
 
+    public boolean saveActionSlot(int index, String name) {
+        if (index < 0 || index >= 4) {
+            return false;
+        }
+        if (name != null) {
+            String trimmed = name.trim();
+            if (trimmed.length() > 32) {
+                trimmed = trimmed.substring(0, 32);
+            }
+            config().actionSlotNames.set(index, trimmed);
+        }
+        return saveActionSlot(index);
+    }
+
+    /** Human-readable slot label, falling back to 配置N for unnamed slots. */
+    public String actionSlotLabel(int index) {
+        if (index < 0 || index >= 4) {
+            return "配置?";
+        }
+        String name = config().actionSlotNames.get(index);
+        if (name == null || name.isBlank()) {
+            return "配置" + (index + 1);
+        }
+        return name.trim();
+    }
+
     public boolean loadActionSlot(int index) {
         if (index < 0 || index >= 4) {
             return false;
@@ -243,6 +276,10 @@ public final class ChronoFluxRuntime {
                 builder.append("  ");
             }
             builder.append(i + 1).append(used ? "[已保存]" : "[空]");
+            String label = actionSlotLabel(i);
+            if (!label.equals("配置" + (i + 1))) {
+                builder.append("(").append(label).append(")");
+            }
             if (i == config.activeActionSlot) {
                 builder.append("<");
             }
@@ -303,6 +340,9 @@ public final class ChronoFluxRuntime {
         if (tick - lastSyncTick >= 10) {
             lastSyncTick = tick;
             syncAll();
+        }
+        if (tick % 100 == 0) {
+            forcedChunks.refresh(tickingServer, config);
         }
     }
 
@@ -525,6 +565,22 @@ public final class ChronoFluxRuntime {
         }
         playerStates.putIfAbsent(player.getUuid(), new PlayerState(config().sampling.windowTicks));
         syncTo(player);
+    }
+
+    public ForcedChunkManager forcedChunks() {
+        return forcedChunks;
+    }
+
+    public void setForceLoadEnabled(boolean enabled) {
+        config().forceLoad.enabled = enabled;
+        configManager.save();
+        forcedChunks.refresh(server, config());
+    }
+
+    public void setForceLoadRadius(int radius) {
+        config().forceLoad.radiusChunks = Math.max(0, Math.min(ChronoConfig.ForceLoad.MAX_RADIUS, radius));
+        configManager.save();
+        forcedChunks.refresh(server, config());
     }
 
     // ------------------------------------------------------------------ debug controls

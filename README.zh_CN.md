@@ -1,8 +1,8 @@
-# ChronoFlux 时序流 v1.2.0
+# ChronoFlux 时序流 v3.0.0
 
-> **NeoForge 移植**：见 [1.21.1-neoforge 分支](https://github.com/TGBUG/ChronoFlux/tree/1.21.1-neoforge)，产物 `chronoflux-neoforge-1.2.0+neoforge.jar`（NeoForge 21.1.268 / Java 21）。
+> **NeoForge 移植**：见 [1.21.1-neoforge 分支](https://github.com/TGBUG/ChronoFlux/tree/1.21.1-neoforge)，产物 `chronoflux-neoforge-3.0.0+neoforge.jar`（NeoForge 21.1.268 / Java 21）。
 
-> **26.3 版本**：见 [main 分支](https://github.com/TGBUG/ChronoFlux) 与 [Releases](https://github.com/TGBUG/ChronoFlux/releases)，产物 `chronoflux-26.3-2.1.0+26.3.jar`（Java 25 / Loader 0.20.1 / FAPI 0.167.0+26.3 / YACL 3.9.7 / Mod Menu 21）。本 README 描述的是 1.21.1 构建。
+> **26.3 版本**：见 [main 分支](https://github.com/TGBUG/ChronoFlux) 与 [Releases](https://github.com/TGBUG/ChronoFlux/releases)，产物 `chronoflux-26.3-3.0.0+26.3.jar`（Java 25 / Loader 0.20.1 / FAPI 0.167.0+26.3 / YACL 3.9.7 / Mod Menu 21）。本 README 描述的是 1.21.1 构建。
 
 **依据玩家行为实时调节世界速度的 Minecraft Fabric 模组**（Minecraft 1.21.1 / Java 21 / Fabric）。
 
@@ -21,7 +21,7 @@ ChronoFlux 把「游戏速度」拆成三个彼此独立、可分别配置的域
 - 聊天越多 → 世界时钟越慢；完全挂机 → 世界时钟略微加速；
 - 每个动作、每个域的系数、采样窗口、平滑、上下限全部可配置。
 
-v1.2.0 新增：
+v3.0.0 新增：
 
 - **纯客户端可用**：单人 / 局域网主机只装客户端即可（游戏内置服务端执行逻辑）；
 - **YACL 图形设置界面**（可选依赖），支持 Mod Menu 与 F7 打开；
@@ -57,7 +57,7 @@ v1.2.0 新增：
 
 ### 必需
 
-把 `chronoflux-1.2.0.jar` 和 Fabric API 放进 `mods/`：
+把 `chronoflux-3.0.0.jar` 和 Fabric API 放进 `mods/`：
 
 - 服务端：世界速度与三域逻辑生效；
 - 客户端（可选）：HUD 与设置界面；
@@ -75,12 +75,14 @@ v1.2.0 新增：
 ```bash
 export JAVA_HOME=/path/to/jdk-21
 ./gradlew build
-# build/libs/chronoflux-1.2.0.jar
+# build/libs/chronoflux-3.0.0.jar
 ```
 
 ---
 
 ## 3. 图形设置界面（YACL）
+
+高级分类中增加“重生点强加载”：开关 + 半径。多人/服务器中该分类只对管理员/OP 可编辑。
 
 安装了 YACL 后：
 
@@ -249,7 +251,7 @@ HUD 只属于客户端，不再由服务端下发：
 - 格式：CFX1- + URL-safe Base64，带版本号与 CRC32 校验；
 - 长度实测 **256 字符**（上限 512；超过上限会放弃导出）；
 - 本地最多 4 个槽位，存在服务端配置的 actionSlots 中，activeActionSlot 记录当前槽位；
-- 按 **F6** 循环到下一个已保存槽位；YACL 新增“时序码 / 槽位”分类，可复制/导入代码、保存/载入 4 个槽位；
+- 按 **F6** 循环到下一个已保存槽位，并提示“已切换到配置X”；YACL 的“时序码 / 槽位”分类里有“管理槽位…”按钮，打开四行“配置名 [保存] [应用]”管理页；
 - 槽位只改变 actions；采样、上下限、时间窗口与其它配置保持不变。
 
 ---
@@ -325,7 +327,8 @@ testbed/      RCON / mineflayer 验证脚本
 
 - 单元测试 25 项通过；
 - 专用服务器自动化验收 **11/11 通过**（世界时钟 5x/0.25x、实体 3x/0.5x、方块实体 4x、计划刻水流、行为注入）；
-- 时序码实测 256 字符；槽位保存/载入/next 正常，坏码被拒绝；
+- 时序码实测 256 字符；四行槽位页、命名、保存/应用/next 正常，坏码被拒绝；
+- 1.21.1 NeoForge 分支由用户实测与 Create（机械动力）兼容性良好（Create 具体版本未记录）。
 - 真实玩家机器人验证挖掘/放置/攻击/聊天/潜行/移动/快捷栏/容器/经验；
 - 纯客户端单人世界实测 HUD（1.22x / 1.42x / 1.65x）；
 - YACL 图形界面实测：分类、HUD 选项、Actions 18 组、保存写入 `chronoflux-client.json`。
