@@ -51,7 +51,7 @@ public final class YaclConfigScreen {
         builder.category(hudCategory(client));
 
         if (server != null && canEditServer) {
-            builder.category(actionCodeCategory(server));
+            builder.category(actionCodeCategory(server, parent, serverSaver));
             builder.category(generalCategory(server));
             builder.category(limitsCategory(server));
             builder.category(domainsCategory(server));
@@ -72,48 +72,19 @@ public final class YaclConfigScreen {
         return builder.build().generateScreen(parent);
     }
 
-    private static ConfigCategory actionCodeCategory(ChronoConfig server) {
+    private static ConfigCategory actionCodeCategory(ChronoConfig server, Screen parent, Consumer<ChronoConfig> serverSaver) {
         OptionGroup.Builder slots = OptionGroup.createBuilder()
             .name(Component.translatable("chronoflux.config.group.presets"))
             .description(OptionDescription.of(Component.literal(
-                "Each slot stores only the 18 action settings as a compact 时序码. F6 cycles to the next saved slot.")));
-
-        for (int i = 0; i < 4; i++) {
-            final int slot = i;
-            slots.option(ButtonOption.createBuilder()
-                .name(Component.translatable("chronoflux.config.slot_save", i + 1))
-                .text(Component.translatable("chronoflux.config.slot_save.button"))
-                .description(OptionDescription.of(Component.literal("Save the current actions to slot " + (i + 1) + ".")))
-                .action(screen -> {
-                    try {
-                        server.actionSlots.set(slot, encodeActions(server));
-                        server.activeActionSlot = slot;
-                        notifyHud(Component.literal("已保存到槽位 " + (slot + 1)));
-                    } catch (RuntimeException e) {
-                        notifyHud(Component.literal("保存失败：" + e.getMessage()));
-                    }
-                })
+                "四个配置槽位：可命名；保存把当前 18 个动作写入槽位，应用把槽位写回动作。F6 循环切换。")))
+            .option(ButtonOption.createBuilder()
+                .name(Component.translatable("chronoflux.config.slots.open"))
+                .text(Component.translatable("chronoflux.config.slots.open.button"))
+                .description(OptionDescription.of(Component.literal(
+                    "打开四行槽位管理：配置名 [保存] [应用]。")))
+                .action(screen -> Minecraft.getInstance().setScreenAndShow(
+                    new SlotManagerScreen(screen, server, serverSaver)))
                 .build());
-            slots.option(ButtonOption.createBuilder()
-                .name(Component.translatable("chronoflux.config.slot_load", i + 1))
-                .text(Component.translatable("chronoflux.config.slot_load.button"))
-                .description(OptionDescription.of(Component.literal("Load actions from slot " + (i + 1) + ".")))
-                .action(screen -> {
-                    String code = server.actionSlots.get(slot);
-                    if (code == null || code.isBlank()) {
-                        notifyHud(Component.literal("槽位 " + (slot + 1) + " 为空"));
-                        return;
-                    }
-                    try {
-                        applyDecodedActions(server, ActionCodec.decode(code));
-                        server.activeActionSlot = slot;
-                        notifyHud(Component.literal("已载入槽位 " + (slot + 1) + "，点击 Done 保存"));
-                    } catch (RuntimeException e) {
-                        notifyHud(Component.literal("载入失败：" + e.getMessage()));
-                    }
-                })
-                .build());
-        }
 
         return ConfigCategory.createBuilder()
             .name(Component.translatable("chronoflux.config.category.code"))
@@ -153,7 +124,15 @@ public final class YaclConfigScreen {
             .build();
     }
 
-    private static String encodeActions(ChronoConfig server) {
+    static String slotLabel(ChronoConfig server, int slot) {
+        if (slot < 0 || slot >= 4) {
+            return "配置?";
+        }
+        String name = server.actionSlotNames.get(slot);
+        return name == null || name.isBlank() ? "配置" + (slot + 1) : name.trim();
+    }
+
+    static String encodeActions(ChronoConfig server) {
         int count = ActionType.ALL.length;
         boolean[] enabled = new boolean[count];
         double[][] coefficients = new double[count][3];
@@ -169,7 +148,7 @@ public final class YaclConfigScreen {
         return ActionCodec.encode(enabled, coefficients);
     }
 
-    private static void applyDecodedActions(ChronoConfig server, ActionCodec.Decoded decoded) {
+    static void applyDecodedActions(ChronoConfig server, ActionCodec.Decoded decoded) {
         for (int i = 0; i < ActionType.ALL.length; i++) {
             ChronoConfig.ActionConfig entry = server.actions.get(ActionType.ALL[i].id());
             if (entry == null) {
@@ -391,6 +370,21 @@ public final class YaclConfigScreen {
     }
 
     private static ConfigCategory advancedCategory(ChronoConfig server) {
+        OptionGroup.Builder forceLoad = OptionGroup.createBuilder()
+            .name(Component.translatable("chronoflux.config.group.forceload"))
+            .description(OptionDescription.of(Component.literal(
+                "高级功能，仅管理员/OP 可修改。以每个在线玩家的重生点为中心，圆形强加载指定半径内的区块；未设置重生点时用世界出生点。半径 0 只加载中心区块，上限 16。")))
+            .option(bool("force_load_enabled",
+                "开启后，服务端每 5 秒检查在线玩家重生点，并强加载对应圆形区块；关闭会释放本模组加载的区块。",
+                false,
+                () -> server.forceLoad.enabled,
+                value -> server.forceLoad.enabled = value))
+            .option(intField("force_load_radius",
+                "以区块为单位的圆形半径；0 = 1 个区块，1 = 5 个区块，2 = 13 个区块。",
+                2, 0, 16,
+                () -> server.forceLoad.radiusChunks,
+                value -> server.forceLoad.radiusChunks = value));
+
         return ConfigCategory.createBuilder()
             .name(Component.translatable("chronoflux.config.category.advanced"))
             .option(Option.<Integer>createBuilder()
@@ -402,6 +396,7 @@ public final class YaclConfigScreen {
                     value -> server.commands.permissionLevel = value)
                 .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 4).step(1))
                 .build())
+            .group(forceLoad.build())
             .build();
     }
 

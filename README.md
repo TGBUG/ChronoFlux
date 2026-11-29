@@ -8,9 +8,9 @@
 
 | Minecraft | Branch | Version | Java | Status |
 |---|---|---|---|---|
-| **26.3** | `main` | **2.1.0+26.3** | 25 | server tested; client HUD/YACL tested on 2.0.0 |
-| **1.21.1** | `1.21.1` | **1.2.0** | 21 | tested |
-| **1.21.1** | `1.21.1-neoforge` | **1.2.0+neoforge** | 21 | NeoForge port; dedicated server tested |
+| **26.3** | `main` | **3.0.0+26.3** | 25 | server tested; client HUD/YACL tested on 2.0.0 |
+| **1.21.1** | `1.21.1` | **3.0.0** | 21 | tested |
+| **1.21.1** | `1.21.1-neoforge` | **3.0.0+neoforge** | 21 | NeoForge port; dedicated server tested |
 
 Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be made compatible by editing `fabric.mod.json`; it must be recompiled against 26.3 (Mojang names / Java 25).
 
@@ -36,8 +36,8 @@ Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be ma
 
 Download the matching jar from [Releases](https://github.com/TGBUG/ChronoFlux/releases):
 
-- 26.3: `chronoflux-26.3-2.1.0+26.3.jar`
-- 1.21.1: `chronoflux-1.2.0.jar`
+- 26.3: `chronoflux-26.3-3.0.0+26.3.jar`
+- 1.21.1: `chronoflux-3.0.0.jar`
 
 Required:
 
@@ -49,13 +49,21 @@ Optional: YACL 3.9.7+26.3 (Mod Menu 21) or YACL 3.6.6+1.21.1 (Mod Menu 11).
 
 Put the jar and Fabric API into `mods/`. For a dedicated server, set `pause-when-empty-seconds=0` if you want no-player simulation (26.x pauses after 60 s by default).
 
+## Compatibility note
+
+The 1.21.1 NeoForge port was tested by the user alongside **Create (机械动力)** and reported compatible. The exact Create version was not recorded.
+
+## Force-load (advanced, admin-only)
+
+Respawn-centered circular chunk force-load, radius 0-16, default off. Advanced category; /chronoflux forceload status|on|off|radius <0-16>; only the configured permission level can change it.
+
 ## Build
 
 ```bash
 # 26.3 (this branch)
 export JAVA_HOME=/path/to/jdk-25
 gradle build
-# build/libs/chronoflux-26.3-2.1.0+26.3.jar
+# build/libs/chronoflux-26.3-3.0.0+26.3.jar
 ```
 
 26.3 uses Gradle 9.6.0, Loom 1.17.21 and Mojang mappings; there is no Yarn mapping. See [docs/TESTING.md](docs/TESTING.md) for the tested environment.

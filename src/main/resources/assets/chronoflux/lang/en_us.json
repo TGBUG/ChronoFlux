@@ -64,7 +64,7 @@
   "chronoflux.config.coefficient_block": "BLOCK coefficient",
   "chronoflux.config.coefficient_world": "WORLD coefficient",
   "chronoflux.config.permission": "Command permission level",
-  "chronoflux.config.loading": "Loading server config...",
+  "chronoflux.config.loading": "ChronoFlux 时序流 · loading server config",
   "chronoflux.config.saved": "ChronoFlux 时序流 config saved",
   "chronoflux.config.saving": "Submitting ChronoFlux 时序流 config...",
   "chronoflux.config.invalid": "Invalid config: %s",
@@ -98,5 +98,10 @@
   "chronoflux.config.slot_load.button": "Load",
   "chronoflux.config.code_copy": "Copy current 时序码",
   "chronoflux.config.code_import": "Import 时序码 from clipboard",
-  "chronoflux.config.code_hint": "F6 cycles to the next saved slot. Each slot stores only the 18 action settings; sampling and limits stay local."
+  "chronoflux.config.code_hint": "F6 cycles to the next saved slot. Each slot stores only the 18 action settings; sampling and limits stay local.",
+  "chronoflux.config.slots.open": "Configuration slots",
+  "chronoflux.config.slots.open.button": "Manage slots…",
+  "chronoflux.config.group.forceload": "Respawn force-load / 重生点强加载",
+  "chronoflux.config.force_load_enabled": "Respawn force-load",
+  "chronoflux.config.force_load_radius": "Force-load radius (chunks)"
 }

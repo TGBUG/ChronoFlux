@@ -71,7 +71,7 @@ public final class ChronoFluxClient implements ClientModInitializer {
                             if (slot > 0 && client.gui != null) {
                                 client.gui.hud.setOverlayMessage(
                                     net.minecraft.network.chat.Component.literal(
-                                        "ChronoFlux 时序流: 槽位 " + slot), false);
+                                        "已切换到 " + runtime.actionSlotLabel(slot - 1)), false);
                             }
                         });
                     });
