@@ -2,11 +2,11 @@
 
 **依据玩家行为调节世界速度的 NeoForge 移植版。**
 
-- 版本：**1.2.0+neoforge**
+- 版本：**3.0.0+neoforge**
 - Minecraft：**1.21.1**
 - NeoForge：**21.1.268**（21.1.x）
 - Java：**21**
-- 产物：`chronoflux-neoforge-1.2.0+neoforge.jar`
+- 产物：`chronoflux-neoforge-3.0.0+neoforge.jar`
 
 > 这是独立的 **NeoForge** 分支，不是 Fabric 构建。不要和 Fabric 版、26.3 版混装。
 
@@ -19,12 +19,14 @@
 - **时序码**（CFX1-，约 256 字符）+ **4 个动作槽位**，F6 切换；
 - 命令 `/chronoflux`、HUD、F7 设置；
 - YACL **可选**（NeoForge 版 3.6.6+1.21.1-neoforge），不装也能用 JSON + 命令；
+- **高级/仅管理员**：重生点圆形强加载，半径 0-16 区块，默认关闭；F7 → 高级，或 /chronoflux forceload 命令。
+- F7 → 时序码/槽位 → **管理槽位…**：四行 `配置名 [保存] [应用]`，F6 提示“已切换到配置X”。
 - 单人 / 局域网主机可用；远程原版服务器不能改世界速度。
 
 ## 安装
 
 1. 安装 **NeoForge 21.1.268**（或兼容的 21.1.x）；
-2. 把 `chronoflux-neoforge-1.2.0+neoforge.jar` 放进 `mods/`；
+2. 把 `chronoflux-neoforge-3.0.0+neoforge.jar` 放进 `mods/`；
 3. 可选：YACL NeoForge 版放进 `mods/`；
 4. 启动。F7 打开设置，F8 HUD，F6 下一个动作槽位。
 
@@ -47,10 +49,18 @@
 ```bash
 export JAVA_HOME=/path/to/jdk-21
 gradle build
-# build/libs/chronoflux-neoforge-1.2.0+neoforge.jar
+# build/libs/chronoflux-neoforge-3.0.0+neoforge.jar
 ```
 
 NeoGradle 首次构建需要反编译 Minecraft；建议至少 6 GB 可用内存。内存不足时 NeoForm/Vineflower 会失败，直接使用 Release 中的 jar 即可。
+
+## 重生点强加载（高级，仅管理员）
+
+forceLoad.enabled（默认 false）、forceLoad.radiusChunks（0-16，默认 2）。服务端以每个在线玩家的重生点为中心，强加载圆形范围内的区块；未设置重生点时使用世界出生点。关闭时只释放本模组强制加载的区块，已有的 /forceload 区块不处理。命令：/chronoflux forceload status|on|off|radius <0-16>；多人/服务器中仅达到配置权限等级（默认 OP）的玩家可修改。
+
+## 兼容性实测
+
+- **Create（机械动力）** 1.21.1 NeoForge：用户实测兼容性良好。具体 Create 版本未记录。
 
 ## 已验证
 

@@ -39,9 +39,10 @@ public final class ChronoFluxConfigScreens {
                 ChronoFluxConfigScreens::saveLocal);
         }
 
-        // Remote servers: HUD-only. The server-side config screen is intentionally not
-        // requested until the connection is known to run ChronoFlux.
-        return YaclConfigScreen.create(parent, ClientSettings.copy(), null, false, null);
+        // Remote server: ask for the server config. The loading screen falls back to
+        // HUD-only after a short timeout if the server does not answer (no ChronoFlux).
+        ConfigClient.request(parent);
+        return new LoadingScreen(parent);
     }
 
     /** Called when the server answers a config request. */

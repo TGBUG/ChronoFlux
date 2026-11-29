@@ -94,12 +94,51 @@ public final class ChronoFluxCommand {
                     .then(Commands.argument("slot", IntegerArgumentType.integer(1, 4))
                         .executes(context -> loadSlot(context.getSource(),
                             IntegerArgumentType.getInteger(context, "slot"))))))
+            .then(Commands.literal("forceload")
+                .executes(context -> forceLoadStatus(context.getSource()))
+                .then(Commands.literal("status").executes(context -> forceLoadStatus(context.getSource())))
+                .then(Commands.literal("on").executes(context -> {
+                    runtime().setForceLoadEnabled(true);
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "高级：已开启重生点圆形强加载。").withStyle(ChatFormatting.GREEN), true);
+                    return 1;
+                }))
+                .then(Commands.literal("off").executes(context -> {
+                    runtime().setForceLoadEnabled(false);
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "高级：已关闭重生点圆形强加载，并释放本模组加载的区块。").withStyle(ChatFormatting.YELLOW), true);
+                    return 1;
+                }))
+                .then(Commands.literal("radius")
+                    .then(Commands.argument("chunks", IntegerArgumentType.integer(0, 16))
+                        .executes(context -> {
+                            int radius = IntegerArgumentType.getInteger(context, "chunks");
+                            runtime().setForceLoadRadius(radius);
+                            context.getSource().sendSuccess(() -> Component.literal(
+                                "高级：重生点圆形强加载半径已设为 " + radius + " 区块。").withStyle(ChatFormatting.GREEN), true);
+                            return 1;
+                        }))))
             .then(Commands.literal("code")
                 .then(Commands.literal("export").executes(context -> exportCode(context.getSource())))
                 .then(Commands.literal("import")
                     .then(Commands.argument("code", StringArgumentType.greedyString())
                         .executes(context -> importCode(context.getSource(),
                             StringArgumentType.getString(context, "code")))))));
+    }
+
+    private static int forceLoadStatus(CommandSourceStack source) {
+        ChronoFluxRuntime runtime = runtime();
+        ChronoConfig config = runtime.config();
+        boolean enabled = config.forceLoad.enabled;
+        source.sendSuccess(() -> Component.literal(
+                "高级 · 重生点圆形强加载: " + (enabled ? "ON" : "OFF")
+                    + " | 半径 " + config.forceLoad.radiusChunks + " 区块"
+                    + " | " + runtime.forcedChunks().summary())
+            .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.GRAY), false);
+        source.sendSuccess(() -> Component.literal(
+                "以每个在线玩家的重生点为中心；未设置重生点时使用世界出生点。仅管理员可修改。")
+            .withStyle(ChatFormatting.DARK_GRAY), false);
+        return 1;
     }
 
     private static int listSlots(CommandSourceStack source) {
@@ -121,7 +160,7 @@ public final class ChronoFluxCommand {
             source.sendFailure(Component.literal("无法生成时序码：" + e.getMessage()));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("已将当前 actions 保存到槽位 " + slot + "。")
+        source.sendSuccess(() -> Component.literal("已将当前 actions 保存到 " + runtime().actionSlotLabel(slot - 1) + "。")
             .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -131,7 +170,7 @@ public final class ChronoFluxCommand {
             source.sendFailure(Component.literal("槽位 " + slot + " 为空或时序码无效。"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("已载入槽位 " + slot + " 的 actions 配置。")
+        source.sendSuccess(() -> Component.literal("已应用 " + runtime().actionSlotLabel(slot - 1) + " 的 actions 配置。")
             .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -139,10 +178,10 @@ public final class ChronoFluxCommand {
     private static int nextSlot(CommandSourceStack source) {
         int next = runtime().cycleActionSlot();
         if (next < 0) {
-            source.sendFailure(Component.literal("没有已保存的时序槽位。先用 /chronoflux slot save 1 保存一个。"));
+            source.sendFailure(Component.literal("没有已保存的配置槽位。先用 /chronoflux slot save 1 保存一个。"));
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("已切换到槽位 " + next + " 的 actions 配置。")
+        source.sendSuccess(() -> Component.literal("已切换到 " + runtime().actionSlotLabel(next - 1) + " 的 actions 配置。")
             .withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
@@ -185,7 +224,7 @@ public final class ChronoFluxCommand {
     }
 
     private static String modVersion() {
-        return "1.2.0+neoforge";
+        return "3.0.0+neoforge";
     }
 
     private static int status(CommandSourceStack source) {

@@ -2,11 +2,11 @@
 
 Behavior-driven world speed, ported to **NeoForge**.
 
-- Version: **1.2.0+neoforge**
+- Version: **3.0.0+neoforge**
 - Minecraft: **1.21.1**
 - NeoForge: **21.1.268** (21.1.x)
 - Java: **21**
-- Jar: `chronoflux-neoforge-1.2.0+neoforge.jar`
+- Jar: `chronoflux-neoforge-3.0.0+neoforge.jar`
 
 This is a standalone **NeoForge** branch. It is not the Fabric build and must not be mixed with it.
 
@@ -17,12 +17,14 @@ This is a standalone **NeoForge** branch. It is not the Fabric build and must no
 - **时序码** (~256-character checksummed action code) and **four action slots**; F6 cycles slots.
 - `/chronoflux` commands, HUD, F7 config screen.
 - Optional **YACL** for NeoForge 1.21.1 (3.6.6+1.21.1-neoforge); JSON + commands work without it.
+- **Advanced / admin-only** respawn-centered circular force-load: radius 0-16 chunks, default off; F7 → Advanced, or the /chronoflux forceload command.
+- F7 → 时序码/槽位 → **管理槽位…**: four rows of `配置名 [保存] [应用]`, with F6 showing `已切换到配置X`.
 - Single-player / LAN host works. A remote vanilla server cannot change world speed.
 
 ## Install
 
 1. Install **NeoForge 21.1.268** (or a compatible 21.1.x).
-2. Put `chronoflux-neoforge-1.2.0+neoforge.jar` into `mods/`.
+2. Put `chronoflux-neoforge-3.0.0+neoforge.jar` into `mods/`.
 3. Optional: YACL NeoForge.
 4. F7 settings, F8 HUD, F6 next action slot.
 
@@ -33,7 +35,7 @@ Config: `config/chronoflux.json` (server) and `config/chronoflux-client.json` (H
 - Mixins touch `ServerLevel`, `Level`, `LevelTicks`, `ItemStack` and `ServerGamePacketListenerImpl`; other mods that modify ticking, blocks, entities or time may conflict. Testing that is the purpose of this branch.
 - No Fabric API. Do not install Fabric API or the Fabric jar alongside this one.
 - No Mod Menu dependency; NeoForge's Mods screen exposes the YACL screen when YACL is installed.
-- Remote servers need the mod on the server. The remote config screen currently falls back to HUD-only settings.
+- Remote servers need the mod on the server. F7 requests the server config; if the server does not answer within ~3 s, it falls back to HUD-only settings.
 
 ## Build
 
@@ -42,10 +44,18 @@ JDK 21 + Gradle 8.11.1, standard NeoGradle:
 ```bash
 export JAVA_HOME=/path/to/jdk-21
 gradle build
-# build/libs/chronoflux-neoforge-1.2.0+neoforge.jar
+# build/libs/chronoflux-neoforge-3.0.0+neoforge.jar
 ```
 
 The first build decompiles Minecraft; allow at least 6 GB of free memory. If NeoForm/Vineflower runs out of memory, use the prebuilt Release jar.
+
+## Force-load (advanced, admin-only)
+
+forceLoad.enabled (default false), forceLoad.radiusChunks (0-16, default 2). For each online player, the server force-loads the circular chunk area around the player respawn point; players without a respawn use the world spawn. Only chunks this mod forced are released on disable; pre-existing /forceload chunks are left alone. Commands: /chronoflux forceload status|on|off|radius <0-16>. In multiplayer only the configured permission level (default OP) can change it.
+
+## Compatibility tested
+
+- **Create (机械动力)** on 1.21.1 NeoForge: reported by the user as working well in a real test. The exact Create version was not recorded.
 
 ## Verified
 
@@ -54,6 +64,7 @@ The first build decompiles Minecraft; allow at least 6 GB of free memory. If Neo
 - MOB 3x: item Age +119 in 2 s.
 - BLOCK 4x: furnace CookTime 20 → 177 in 2 s.
 - 256-character 时序码; slot save/load/next work.
+- Force-load logic verified on a Fabric 1.21.1 dedicated server with a real player: respawn area radius 2, admin command permission, enable/disable cleanup. NeoForge server starts and the force-load command/config path work; a NeoForge-client player-area test is still pending.
 
 The client code compiles; click-level NeoForge client HUD/YACL regression was not possible in the container's software-rendering setup.
 

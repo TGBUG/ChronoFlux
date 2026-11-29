@@ -87,7 +87,7 @@ public final class ChronoFluxClient {
                         if (slot > 0) {
                             client.gui.setOverlayMessage(
                                 net.minecraft.network.chat.Component.literal(
-                                    "ChronoFlux 时序流: 槽位 " + slot), false);
+                                    "已切换到 " + runtime.actionSlotLabel(slot - 1)), false);
                         }
                     });
                 });

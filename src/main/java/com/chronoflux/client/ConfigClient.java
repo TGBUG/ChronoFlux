@@ -32,6 +32,10 @@ public final class ConfigClient {
         pendingParent = null;
     }
 
+    public static boolean isPending() {
+        return pendingParent != null;
+    }
+
     public static void sendSave(ChronoConfig config) {
         PacketDistributor.sendToServer(new ConfigSavePayload(ConfigJson.toJson(config)));
         Minecraft client = Minecraft.getInstance();

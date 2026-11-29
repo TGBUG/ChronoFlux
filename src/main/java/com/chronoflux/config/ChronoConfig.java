@@ -37,9 +37,13 @@ public final class ChronoConfig {
     public Map<String, ActionConfig> actions = createDefaultActions();
     /** Four local action presets, each stored as a compact 时序码 (empty string = unused). */
     public List<String> actionSlots = new ArrayList<>(Collections.nCopies(4, ""));
+    /** Optional display names for the four action slots. */
+    public List<String> actionSlotNames = new ArrayList<>(Collections.nCopies(4, ""));
     /** 0-based slot selected by the latest save/load, -1 when no slot is active. */
     public int activeActionSlot = -1;
     public Commands commands = new Commands();
+    /** Advanced: circular force-load area around each online player's respawn point. */
+    public ForceLoad forceLoad = new ForceLoad();
 
     // Transient resolution used by the runtime; rebuilt by normalize().
     private transient Map<ActionType, ActionCoefficients> resolvedCoefficients;
@@ -122,6 +126,10 @@ public final class ChronoConfig {
         if (commands == null) {
             commands = new Commands();
         }
+        if (forceLoad == null) {
+            forceLoad = new ForceLoad();
+        }
+        forceLoad.normalize();
         if (actions == null || actions.isEmpty()) {
             actions = createDefaultActions();
         }
@@ -144,6 +152,26 @@ public final class ChronoConfig {
                 slot = "";
             }
             actionSlots.set(i, slot);
+        }
+        if (actionSlotNames == null) {
+            actionSlotNames = new ArrayList<>(Collections.nCopies(4, ""));
+        }
+        while (actionSlotNames.size() < 4) {
+            actionSlotNames.add("");
+        }
+        if (actionSlotNames.size() > 4) {
+            actionSlotNames = new ArrayList<>(actionSlotNames.subList(0, 4));
+        }
+        for (int i = 0; i < actionSlotNames.size(); i++) {
+            String name = actionSlotNames.get(i);
+            if (name == null) {
+                name = "";
+            }
+            name = name.trim();
+            if (name.length() > 32) {
+                name = name.substring(0, 32);
+            }
+            actionSlotNames.set(i, name);
         }
         activeActionSlot = clampInt(activeActionSlot, -1, 3);
 
@@ -343,5 +371,23 @@ public final class ChronoConfig {
 
     public static final class Commands {
         public int permissionLevel = 2;
+    }
+
+    /** Advanced force-load settings. Managed chunks are internal bookkeeping, not a UI field. */
+    public static final class ForceLoad {
+        public static final int MAX_RADIUS = 16;
+
+        public boolean enabled = false;
+        public int radiusChunks = 2;
+        /** dim|x|z entries we have forced and may release; persisted to survive restarts. */
+        public List<String> managed = new ArrayList<>();
+
+        public void normalize() {
+            radiusChunks = Math.max(0, Math.min(MAX_RADIUS, radiusChunks));
+            if (managed == null) {
+                managed = new ArrayList<>();
+            }
+            managed.removeIf(entry -> entry == null || entry.isBlank());
+        }
     }
 }
