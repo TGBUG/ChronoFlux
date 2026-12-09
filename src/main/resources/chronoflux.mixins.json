@@ -9,7 +9,8 @@
     "ServerGamePacketListenerImplMixin",
     "BlockItemMixin",
     "ItemStackMixin",
-    "ServerPlayerMixin"
+    "ServerPlayerMixin",
+    "ResultSlotMixin"
   ],
   "client": [],
   "server": [],

@@ -44,6 +44,8 @@ public final class ChronoConfig {
     public Commands commands = new Commands();
     /** Advanced: circular force-load area around each online player's respawn point. */
     public ForceLoad forceLoad = new ForceLoad();
+    /** Advanced: keep entity-driven redstone components in the block time domain. */
+    public RedstoneFix redstoneFix = new RedstoneFix();
 
     // Transient resolution used by the runtime; rebuilt by normalize().
     private transient Map<ActionType, ActionCoefficients> resolvedCoefficients;
@@ -103,6 +105,8 @@ public final class ChronoConfig {
             case DEATH -> "Player deaths.";
             case XP -> "Experience points gained.";
             case IDLE -> "Seconds per second with no tracked action at all (0..1). Defaults speed the world up.";
+            case EAT -> "Food or drink consumed.";
+            case CRAFT -> "Items taken from a crafting result slot.";
         };
     }
 
@@ -130,6 +134,10 @@ public final class ChronoConfig {
             forceLoad = new ForceLoad();
         }
         forceLoad.normalize();
+        if (redstoneFix == null) {
+            redstoneFix = new RedstoneFix();
+        }
+        redstoneFix.normalize();
         if (actions == null || actions.isEmpty()) {
             actions = createDefaultActions();
         }
@@ -388,6 +396,56 @@ public final class ChronoConfig {
                 managed = new ArrayList<>();
             }
             managed.removeIf(entry -> entry == null || entry.isBlank());
+        }
+    }
+
+    /** Advanced redstone repair. NORMAL uses the configured entity list; FORCE_UNIFY uses all entities. */
+    public static final class RedstoneFix {
+        public enum Mode {
+            OFF("不启用"),
+            NORMAL("一般修复"),
+            FORCE_UNIFY("强制统一");
+
+            private final String label;
+
+            Mode(String label) {
+                this.label = label;
+            }
+
+            @Override
+            public String toString() {
+                return label;
+            }
+        }
+
+        public Mode mode = Mode.OFF;
+        /** Entity IDs that use BLOCK steps instead of MOB steps in NORMAL mode. */
+        public List<String> entityTypes = new ArrayList<>(List.of(
+            "minecraft:hopper_minecart",
+            "minecraft:chest_minecart",
+            "minecraft:furnace_minecart",
+            "minecraft:minecart",
+            "minecraft:tnt_minecart",
+            "minecraft:item",
+            "minecraft:experience_orb",
+            "minecraft:villager",
+            "minecraft:wandering_trader"));
+
+        public void normalize() {
+            if (mode == null) {
+                mode = Mode.OFF;
+            }
+            if (entityTypes == null) {
+                entityTypes = new ArrayList<>();
+            }
+            entityTypes.removeIf(value -> value == null || value.isBlank());
+            for (int i = 0; i < entityTypes.size(); i++) {
+                String value = entityTypes.get(i).trim();
+                if (!value.contains(":")) {
+                    value = "minecraft:" + value;
+                }
+                entityTypes.set(i, value);
+            }
         }
     }
 }

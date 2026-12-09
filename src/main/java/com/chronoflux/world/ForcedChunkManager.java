@@ -9,6 +9,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
@@ -79,11 +80,11 @@ public final class ForcedChunkManager {
                 if (owned.contains(packed)) {
                     continue;
                 }
-                if (level.getForcedChunks().contains(packed)) {
-                    continue;
-                }
                 int x = ChunkArea.unpackX(packed);
                 int z = ChunkArea.unpackZ(packed);
+                if (level.getForcedChunks().contains(ChunkPos.asLong(x, z))) {
+                    continue;
+                }
                 if (level.setChunkForced(x, z, true)) {
                     owned.add(packed);
                     changed = true;

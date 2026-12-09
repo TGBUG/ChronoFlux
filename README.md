@@ -2,19 +2,19 @@
 
 Behavior-driven world speed, ported to **NeoForge**.
 
-- Version: **3.0.0+neoforge**
+- Version: **3.1.0+neoforge**
 - Minecraft: **1.21.1**
 - NeoForge: **21.1.268** (21.1.x)
 - Java: **21**
-- Jar: `chronoflux-neoforge-3.0.0+neoforge.jar`
+- Jar: `chronoflux-neoforge-3.1.0+neoforge.jar`
 
 This is a standalone **NeoForge** branch. It is not the Fabric build and must not be mixed with it.
 
 ## Features
 
-- Three independent domains: **MOB / BLOCK / WORLD**, 18 per-action coefficients.
+- Three independent domains: **MOB / BLOCK / WORLD**, 20 per-action coefficients.
 - Entity ticks, random/scheduled/block-entity ticks and the day/night clock are scaled independently.
-- **时序码** (~256-character checksummed action code) and **four action slots**; F6 cycles slots.
+- **时序码** (~280-character checksummed action code) and **four action slots**; F6 cycles slots.
 - `/chronoflux` commands, HUD, F7 config screen.
 - Optional **YACL** for NeoForge 1.21.1 (3.6.6+1.21.1-neoforge); JSON + commands work without it.
 - **Advanced / admin-only** respawn-centered circular force-load: radius 0-16 chunks, default off; F7 → Advanced, or the /chronoflux forceload command.
@@ -24,7 +24,7 @@ This is a standalone **NeoForge** branch. It is not the Fabric build and must no
 ## Install
 
 1. Install **NeoForge 21.1.268** (or a compatible 21.1.x).
-2. Put `chronoflux-neoforge-3.0.0+neoforge.jar` into `mods/`.
+2. Put `chronoflux-neoforge-3.1.0+neoforge.jar` into `mods/`.
 3. Optional: YACL NeoForge.
 4. F7 settings, F8 HUD, F6 next action slot.
 
@@ -44,7 +44,7 @@ JDK 21 + Gradle 8.11.1, standard NeoGradle:
 ```bash
 export JAVA_HOME=/path/to/jdk-21
 gradle build
-# build/libs/chronoflux-neoforge-3.0.0+neoforge.jar
+# build/libs/chronoflux-neoforge-3.1.0+neoforge.jar
 ```
 
 The first build decompiles Minecraft; allow at least 6 GB of free memory. If NeoForm/Vineflower runs out of memory, use the prebuilt Release jar.

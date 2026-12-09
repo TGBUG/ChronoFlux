@@ -101,7 +101,7 @@ public abstract class ServerLevelMixin {
         if (!world.tickRateManager().runsNormally()) {
             return;
         }
-        int steps = ChronoFluxHooks.entitySteps();
+        int steps = ChronoFluxHooks.entitySteps(entity);
         if (steps <= 0) {
             ci.cancel();
             return;
