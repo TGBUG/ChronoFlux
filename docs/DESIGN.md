@@ -50,7 +50,7 @@ ActionRecorder（runtime.record）
         ▼
 每 tick（END_SERVER_TICK）
   ├─ BehaviorTracker 采样：移动距离、跳跃、潜行、睡眠、idle
-  ├─ 写入每玩家 SlidingWindow（windowTicks × 18 个 double 的环形缓冲）
+  ├─ 写入每玩家 SlidingWindow（windowTicks × 20 个 double 的环形缓冲）
   ├─ 每 evaluateEveryTicks：
   │     RateAggregator 汇总（AVERAGE/SUM/MAX）
   │     SpeedEngine.evaluate：log 空间累加 → exp → clamp

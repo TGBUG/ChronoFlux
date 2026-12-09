@@ -8,7 +8,7 @@
 
 | Minecraft | Branch | Version | Java | Status |
 |---|---|---|---|---|
-| **26.3** | `main` | **3.1.0+26.3** | 25 | server tested; client HUD/YACL tested on 2.0.0 |
+| **26.3** | `main` | **3.1.0+26.3** | 25 | server/build tested; client UI compiled |
 | **1.21.1** | `1.21.1` | **3.1.0** | 21 | tested |
 | **1.21.1** | `1.21.1-neoforge` | **3.1.0+neoforge** | 21 | NeoForge port; dedicated server tested |
 
@@ -22,7 +22,7 @@ Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be ma
 | **BLOCK** | Random ticks (crops/fire/leaves), scheduled ticks (redstone/fluids), block entities (furnaces/hoppers) |
 | **WORLD** | Day/night clock rate, without changing the 20 TPS server tick rate |
 
-20 player actions (mine, place, attack, chat, sneak, idle, ...) have independent coefficients per domain. Mining accelerates blocks; combat accelerates mobs; chatting slows the world; idle slightly speeds it up.
+20 player actions (mine, place, attack, eat, craft, chat, sneak, idle, ...) have independent coefficients per domain. Mining accelerates blocks; combat accelerates mobs; chatting slows the world; idle slightly speeds it up.
 
 ## Highlights
 
@@ -31,6 +31,20 @@ Only build for the Minecraft version you actually run. A 1.21.1 jar cannot be ma
 - Client HUD with position/scale/opacity/title/targets/decimals, configurable keys (F8 HUD, F7 settings).
 - **时序码 (action code)**: export only the 20 action settings as a compact ~280-character checksummed code, import it, and keep up to **4 local slots**; **F6** cycles to the next saved slot.
 - OP config sync for remote servers (code shipped; remote end-to-end not yet verified in this environment).
+- **Advanced / admin-only** respawn-centered circular force-load (radius 0-16, default off).
+- **Advanced / admin-only** redstone repair: OFF / NORMAL (entity list) / FORCE_UNIFY (all non-player entities).
+- Old 18-action time codes from 3.0 remain importable.
+
+## Force-load and redstone repair (advanced, admin-only)
+
+Force-load centers on every online player respawn point (world spawn if unset), radius 0-16 chunks, default off; only chunks this mod forced are released. Command: /chronoflux forceload status|on|off|radius <0-16>.
+
+Redstone repair keeps entity-driven redstone parts in the BLOCK time domain: OFF, NORMAL (configured entity list), FORCE_UNIFY (all non-player entities). Command: /chronoflux redstone status|off|normal|force|list <ids>. See docs/REDSTONE.md.
+
+## Documentation
+
+- Chinese README: [README.zh_CN.md](README.zh_CN.md)
+- [Configuration](docs/CONFIG.md), [Design](docs/DESIGN.md), [Testing](docs/TESTING.md), [Redstone](docs/REDSTONE.md)
 
 ## Install
 
