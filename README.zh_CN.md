@@ -41,7 +41,7 @@
 - 本移植使用 **Mixin** 修改 `ServerLevel`、`Level`、`LevelTicks`、`ItemStack`、`ServerGamePacketListenerImpl` 等，和其它修改 tick/方块/实体/时钟的 mod 可能互相影响；这正是本分支要测试的内容。
 - 不依赖 Fabric API；**不要**同时安装 Fabric API / Fabric 版 ChronoFlux。
 - 不依赖 Mod Menu；NeoForge 自带 Mods 屏幕，YACL 装好后可从 Mods 屏幕或 F7 打开。
-- 远程服务器需要服务端也安装本模组；远程配置界面目前只提供 HUD 设置（安全回退）。
+- 远程服务器需要服务端也安装本模组；F7 会向服务端请求配置；3 秒无响应则回退为仅 HUD 设置。
 
 ## 构建
 
@@ -78,6 +78,11 @@ forceLoad.enabled（默认 false）、forceLoad.radiusChunks（0-16，默认 2�
 - 时序码 280 字符、槽位保存/载入/next 正常。
 
 客户端代码已编译通过；受容器软件渲染/内存限制，没有做 NeoForge 客户端 HUD/YACL 的点击级实机回归。
+
+## 文档
+
+- 英文 README：[README.md](README.md)
+- [配置](docs/CONFIG.md)、[设计](docs/DESIGN.md)、[测试](docs/TESTING.md)、[红石修复](docs/REDSTONE.md)
 
 ## 许可
 
