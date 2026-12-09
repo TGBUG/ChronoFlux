@@ -257,7 +257,7 @@ HUD 只属于客户端，不再由服务端下发：
 - 单人灵敏模式：`windowTicks: 60`、`halfLifeTicks: 20`；
 - 多人：`aggregation: "MAX"` 让最活跃玩家主导。
 
-完整字段说明见 [docs/CONFIG.md](docs/CONFIG.md)。
+完整字段说明见 [docs/CONFIG.md](docs/CONFIG.md)；红石机器评估见 [docs/REDSTONE.md](docs/REDSTONE.md)。
 
 ---
 
