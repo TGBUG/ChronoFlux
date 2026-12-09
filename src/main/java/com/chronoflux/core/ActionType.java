@@ -26,7 +26,9 @@ public enum ActionType {
     SLEEP("sleep", "events/s", -0.100, 0.000, -0.200),
     DEATH("death", "deaths/s", -0.150, 0.000, -2.000),
     XP("xp", "points/s", 0.002, 0.000, 0.001),
-    IDLE("idle", "seconds/s", 0.010, 0.000, 0.100);
+    IDLE("idle", "seconds/s", 0.010, 0.000, 0.100),
+    EAT("eat", "items/s", 0.015, 0.000, 0.004),
+    CRAFT("craft", "items/s", 0.005, 0.020, 0.004);
 
     private final String id;
     private final String unit;

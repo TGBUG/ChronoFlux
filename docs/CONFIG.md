@@ -33,11 +33,13 @@ ChronoFlux 有两份配置（26.3 构建）：
 | `enabled` | bool | `true` | 总开关。关闭时三个域都立刻回到 1.0x。 |
 | `debug` | bool | `false` | 每次评估（默认 1 秒）往日志打印一行当前速率与目标倍率。调试完请关闭。 |
 | `sensitivity` | double | `1.0` | 全局灵敏度，乘到所有系数上。0 表示禁用行为影响，2 表示效果翻倍。范围 0~100。 |
-| `actions` | object | 18 项 | 每个动作的开关、单位说明和三个系数。 |
+| `actions` | object | 20 项 | 每个动作的开关、单位说明和三个系数。 |
 | `actionSlots` | array<string> | 4 个空串 | 本地动作槽位，每项一个 CFX1- 时序码。 |
 | `forceLoad.enabled` | bool | false | 高级：重生点圆形强加载开关；仅管理员可改。 |
 | `forceLoad.radiusChunks` | int | 2 | 圆形半径（区块，0-16）。 |
 | `forceLoad.managed` | array<string> | [] | 内部记录：本模组强加载的 维度|x|z 列表，用于重启后释放。 |
+| `redstoneFix.mode` | string | OFF | 高级：OFF / NORMAL / FORCE_UNIFY；红石修复挡位。 |
+| `redstoneFix.entityTypes` | array<string> | 矿车/掉落物/村民等 | NORMAL 下改用 BLOCK 速度的实体 ID 列表。 |
 | `actionSlotNames` | array<string> | 4 个空串 | 四个槽位的显示名；空串时显示“配置N”。 |
 | `activeActionSlot` | int | -1 | 当前槽位（0-3，-1 表示无）。 |
 | `commands` | object | 见下 | 命令/图形界面编辑权限等级。 |
@@ -113,10 +115,11 @@ ChronoFlux 有两份配置（26.3 构建）：
 
 ## actionSlots / 时序码
 
-- 最多 4 个槽位；每项保存一个只包含 18 个 actions 的紧凑代码（前缀 CFX1-，URL-safe Base64 + CRC32，实测约 256 字符）。
+- 最多 4 个槽位；每项保存一个只包含 20 个 actions 的紧凑代码（前缀 CFX1-，URL-safe Base64 + CRC32，实测约 280 字符）。
 - 代码上限 512 字符；超过上限时导出直接失败并提示，不会写入半截数据。
 - 导入只替换 actions；sampling、smoothing、limits、domainOptions 保持不变。
 - 强加载命令：/chronoflux forceload status|on|off|radius <0-16>；高级 UI 同样只有管理员可编辑。
+- 红石修复命令：/chronoflux redstone status|off|normal|force|list <ids>。
 - 命令：/chronoflux slot save <1-4>、/chronoflux slot load <1-4>、/chronoflux slot next、/chronoflux code export、/chronoflux code import <code>。
 - 快捷键 F6 循环到下一个已保存槽位，并在 HUD 提示“已切换到配置X”（若命名则显示名字）；YACL 的“时序码 / 槽位”分类里有“管理槽位…”按钮，打开四行“配置名 [保存] [应用]”管理页。
 

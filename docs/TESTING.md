@@ -18,7 +18,7 @@
 | YACL | 3.9.7+26.3-fabric |
 | Mod Menu | 21.0.1 |
 
-产物：`build/libs/chronoflux-26.3-3.0.0+26.3.jar`（130,709 字节）
+产物：`build/libs/chronoflux-26.3-3.1.0+26.3.jar`（130,709 字节）
 SHA-256：`251a6d803f85d07dfaf42154c0ce15d6def6d48653fc5e31b2ec55434a7e4c18`
 
 > 26.1+ 起 Minecraft 已未混淆；本构建不再使用 Yarn，Loom 1.17 直接用官方名称，因此依赖改用普通 `implementation`，不是 `modImplementation`。
@@ -88,7 +88,7 @@ Age: 8s -> 126s（2 秒，约 60/s = 3x）
 
 ### 2.4 时序码与槽位
 
-- `/chronoflux code export` 实测 **256 字符**（CFX1- + Base64URL + CRC32），远低于 512 上限；超过上限会拒绝导出。
+- `/chronoflux code export` 实测 **280 字符**（CFX1- + Base64URL + CRC32），远低于 512 上限；超过上限会拒绝导出。
 - `/chronoflux slot save 1`、`slot list`、`slot load 1`、`slot next` 均正常；修改 mine.block 后载入槽位可恢复原值。
 - 坏码（缺前缀/截断）被拒绝并返回具体错误；槽位只替换 actions。
 - F6 快捷键与 YACL “时序码 / 槽位” 分类已编译进客户端。
@@ -151,7 +151,7 @@ gradle build
 # 3) 服务端（26.3）
 java -jar fabric-installer-1.1.2.jar server \
   -dir server263 -mcversion 26.3 -loader 0.20.1 -downloadMinecraft
-cp build/libs/chronoflux-26.3-3.0.0+26.3.jar server263/mods/
+cp build/libs/chronoflux-26.3-3.1.0+26.3.jar server263/mods/
 cp fabric-api-0.167.0+26.3.jar server263/mods/
 # eula=true；server.properties 加 pause-when-empty-seconds=0
 cd server263 && java -Xmx1000M -jar fabric-server-launch.jar nogui

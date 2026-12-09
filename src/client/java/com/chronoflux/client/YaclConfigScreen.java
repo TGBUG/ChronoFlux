@@ -15,6 +15,8 @@ import dev.isxander.yacl3.api.controller.DoubleFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.EnumDropdownControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerFieldControllerBuilder;
 import dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder;
+import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
+import dev.isxander.yacl3.api.controller.StringControllerBuilder;
 import dev.isxander.yacl3.api.controller.TickBoxControllerBuilder;
 import java.util.ArrayList;
 import java.util.List;
@@ -385,6 +387,37 @@ public final class YaclConfigScreen {
                 () -> server.forceLoad.radiusChunks,
                 value -> server.forceLoad.radiusChunks = value));
 
+        OptionGroup.Builder redstone = OptionGroup.createBuilder()
+            .name(Component.translatable("chronoflux.config.group.redstone"))
+            .description(OptionDescription.of(Component.literal(
+                "高级功能，仅管理员/OP 可修改。实体驱动的红石组件（矿车、掉落物、村民等）默认跟随 MOB 速度；与 BLOCK 速度不一致时可能让依赖实体运动的红石机器失步。")))
+            .option(Option.<ChronoConfig.RedstoneFix.Mode>createBuilder()
+                .name(Component.translatable("chronoflux.config.redstone_mode"))
+                .description(OptionDescription.of(Component.literal(
+                    "不启用：保持 MOB/BLOCK 独立。一般修复：列表内实体改用 BLOCK 速度。强制统一：所有非玩家实体改用 BLOCK 速度。")))
+                .binding(ChronoConfig.RedstoneFix.Mode.OFF,
+                    () -> server.redstoneFix.mode,
+                    value -> server.redstoneFix.mode = value)
+                .controller(opt -> EnumControllerBuilder.create(opt).enumClass(ChronoConfig.RedstoneFix.Mode.class))
+                .build())
+            .option(Option.<String>createBuilder()
+                .name(Component.translatable("chronoflux.config.redstone_list"))
+                .description(OptionDescription.of(Component.literal(
+                    "一般修复模式下的实体 ID，逗号分隔。例：minecraft:hopper_minecart, minecraft:item, minecraft:villager。")))
+                .binding(String.join(", ", SERVER_DEFAULTS.redstoneFix.entityTypes),
+                    () -> String.join(", ", server.redstoneFix.entityTypes),
+                    value -> {
+                        server.redstoneFix.entityTypes = new ArrayList<>();
+                        for (String part : value.split("[,\\s]+")) {
+                            if (!part.isBlank()) {
+                                server.redstoneFix.entityTypes.add(part.trim());
+                            }
+                        }
+                        server.redstoneFix.normalize();
+                    })
+                .controller(StringControllerBuilder::create)
+                .build());
+
         return ConfigCategory.createBuilder()
             .name(Component.translatable("chronoflux.config.category.advanced"))
             .option(Option.<Integer>createBuilder()
@@ -397,6 +430,7 @@ public final class YaclConfigScreen {
                 .controller(opt -> IntegerSliderControllerBuilder.create(opt).range(0, 4).step(1))
                 .build())
             .group(forceLoad.build())
+            .group(redstone.build())
             .build();
     }
 

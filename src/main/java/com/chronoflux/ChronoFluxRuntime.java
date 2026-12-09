@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -49,6 +50,7 @@ public final class ChronoFluxRuntime {
     private final double[] lastRates = new double[ACTION_COUNT];
     private final double[] syntheticRates = new double[ACTION_COUNT];
     private final double[] forced = {Double.NaN, Double.NaN, Double.NaN};
+    private final java.util.Set<String> redstoneEntityIds = new java.util.HashSet<>();
 
     private MinecraftServer server;
     private Thread serverThread;
@@ -465,6 +467,48 @@ public final class ChronoFluxRuntime {
 
     public int entitySteps() {
         return entitySteps;
+    }
+
+    /** Steps for this entity; redstone repair moves selected entity types to the BLOCK domain. */
+    public int entitySteps(Entity entity) {
+        return redstoneFixApplies(entity) ? blockSteps : entitySteps;
+    }
+
+    public boolean redstoneFixApplies(Entity entity) {
+        if (!config().enabled || config().redstoneFix.mode == ChronoConfig.RedstoneFix.Mode.OFF) {
+            return false;
+        }
+        if (entity instanceof Player) {
+            return false;
+        }
+        if (config().redstoneFix.mode == ChronoConfig.RedstoneFix.Mode.FORCE_UNIFY) {
+            return true;
+        }
+        return redstoneEntityIds.contains(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+    }
+
+    private void rebuildRedstoneEntityIds() {
+        redstoneEntityIds.clear();
+        for (String value : config().redstoneFix.entityTypes) {
+            String normalized = value.trim();
+            if (!normalized.contains(":")) {
+                normalized = "minecraft:" + normalized;
+            }
+            redstoneEntityIds.add(normalized);
+        }
+    }
+
+    public void setRedstoneFixMode(ChronoConfig.RedstoneFix.Mode mode) {
+        config().redstoneFix.mode = mode;
+        configManager.save();
+        rebuildRedstoneEntityIds();
+    }
+
+    public void setRedstoneFixEntityTypes(java.util.List<String> entityTypes) {
+        config().redstoneFix.entityTypes = new java.util.ArrayList<>(entityTypes);
+        config().redstoneFix.normalize();
+        configManager.save();
+        rebuildRedstoneEntityIds();
     }
 
     /** Whether the MOB domain may skip or repeat this entity's tick. */
