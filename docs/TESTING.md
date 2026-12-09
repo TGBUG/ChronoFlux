@@ -20,7 +20,7 @@
 | Mod Menu | 11.0.5（运行时） |
 | 行为机器人 | Node 24 + mineflayer 4.39.0（协议 1.21.1） |
 
-产物：`build/libs/chronoflux-3.0.0.jar`（130,207 字节）
+产物：`build/libs/chronoflux-3.1.0.jar`（130,207 字节）
 SHA-256：`31182e5e054c1194ea812392ef0582690b6560bd567999d6b06fcbcc0306087e`
 
 新增可选依赖：YACL 3.6.6+1.21.1（仅编译期）与 Mod Menu 11.0.5（仅编译期），不打包。
@@ -56,7 +56,7 @@ export JAVA_HOME=/path/to/jdk-21
 [Server thread/INFO]: [ChronoFlux] Attached to server (window 100 ticks, eval every 20 ticks, aggregation AVERAGE)
 ```
 
-启动配置：`config/chronoflux.json` 自动写入了 18 个动作的全部默认值，以及 sampling/limits/domainOptions/commands 等全部字段；客户端 HUD 设置独立写入 `config/chronoflux-client.json`。
+启动配置：`config/chronoflux.json` 自动写入了 20 个动作的全部默认值，以及 sampling/limits/domainOptions/commands 等全部字段；客户端 HUD 设置独立写入 `config/chronoflux-client.json`。
 
 ---
 
@@ -197,7 +197,7 @@ WORLD 1.65x
 - 屏幕正常生成（日志 `YetAnotherConfigLib: Generating YACL screen`）；
 - 分类：HUD (client) / General / Limits / Domains / Actions / Advanced；
 - HUD 分类包含布局、样式、小数位、缺模组提示、打开按键设置；
-- Actions 分类可见 Walked distance、Blocks mined 等 18 个可折叠动作组；
+- Actions 分类可见 Walked distance、Blocks mined 等 20 个可折叠动作组；
 - 修改 `Panel border` 后点击 Done，`run/config/chronoflux-client.json` 中 `showBorder` 从 `true` 变为 `false`，证明保存链路正常。
 
 截图：`docs/images/yacl-hud.png`、`docs/images/yacl-actions.png`。
@@ -218,7 +218,7 @@ Process 'command '.../java'' finished with non-zero exit value 137
 
 ### 5.5 时序码 / 槽位
 
-- 专用服实测 `/chronoflux code export` 输出 256 字符；slot save/load/next 正常，坏码被拒绝。
+- 专用服实测 `/chronoflux code export` 输出 280 字符；slot save/load/next 正常，坏码被拒绝。
 - 槽位存在服务端 `actionSlots`，只替换 actions；F6 与 YACL “时序码 / 槽位” 分类为客户端入口。
 - 单元测试覆盖 0.001 量化往返、CRC 校验失败和 4 槽位归一化。
 
@@ -244,7 +244,7 @@ curl -LO https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.1.2/fabric-i
 java -jar fabric-installer.jar server -dir server -mcversion 1.21.1 -loader 0.16.14 -downloadMinecraft
 
 # 3) 放入模组
-cp build/libs/chronoflux-3.0.0.jar server/mods/
+cp build/libs/chronoflux-3.1.0.jar server/mods/
 curl -L -o server/mods/fabric-api.jar \
   https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.18+1.21.1/fabric-api-0.116.18+1.21.1.jar
 

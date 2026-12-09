@@ -101,7 +101,7 @@ public abstract class ServerWorldMixin {
         if (!world.getTickManager().shouldTick()) {
             return;
         }
-        int steps = ChronoFluxHooks.entitySteps();
+        int steps = ChronoFluxHooks.entitySteps(entity);
         if (steps <= 0) {
             ci.cancel();
             return;

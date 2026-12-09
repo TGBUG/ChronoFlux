@@ -67,7 +67,7 @@ Mixin（世界 tick 期间）读取 ChronoFluxHooks
 
 ### 采样窗口
 
-`SlidingWindow` 是固定长度环形缓冲，每 tick 覆盖最旧的一格并维护 18 个累计和，因此任意时刻 `total(action)` 都恰好是最近 `windowTicks` 的和。
+`SlidingWindow` 是固定长度环形缓冲，每 tick 覆盖最旧的一格并维护 20 个累计和，因此任意时刻 `total(action)` 都恰好是最近 `windowTicks` 的和。
 
 - 记录时处理跳 tick（服务器卡顿）和过期记录；
 - 窗口被强制重置的情况：玩家重新上线、窗口大小改变、长时间卡顿超过 2 倍窗口；

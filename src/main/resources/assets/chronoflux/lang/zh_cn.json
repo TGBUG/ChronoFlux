@@ -103,5 +103,10 @@
   "chronoflux.config.slots.open.button": "管理槽位…",
   "chronoflux.config.group.forceload": "重生点强加载",
   "chronoflux.config.force_load_enabled": "重生点强加载",
-  "chronoflux.config.force_load_radius": "强加载半径（区块）"
+  "chronoflux.config.force_load_radius": "强加载半径（区块）",
+  "chronoflux.action.eat": "进食/饮用",
+  "chronoflux.action.craft": "合成物品",
+  "chronoflux.config.group.redstone": "红石修复",
+  "chronoflux.config.redstone_mode": "红石修复挡位",
+  "chronoflux.config.redstone_list": "同步实体 ID"
 }

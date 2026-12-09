@@ -9,7 +9,8 @@
     "ServerPlayNetworkHandlerMixin",
     "BlockItemMixin",
     "ItemStackMixin",
-    "ServerPlayerEntityMixin"
+    "ServerPlayerEntityMixin",
+    "CraftingResultSlotMixin"
   ],
   "client": [],
   "server": [],

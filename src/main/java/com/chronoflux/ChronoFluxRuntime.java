@@ -16,6 +16,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.tick.OrderedTick;
@@ -47,6 +48,7 @@ public final class ChronoFluxRuntime {
     private final double[] lastRates = new double[ACTION_COUNT];
     private final double[] syntheticRates = new double[ACTION_COUNT];
     private final double[] forced = {Double.NaN, Double.NaN, Double.NaN};
+    private final java.util.Set<String> redstoneEntityIds = new java.util.HashSet<>();
 
     private MinecraftServer server;
     private Thread serverThread;
@@ -81,6 +83,7 @@ public final class ChronoFluxRuntime {
         this.engine.reset();
         this.playerStates.clear();
         this.dayAccumulators.clear();
+        rebuildRedstoneEntityIds();
         this.forcedChunks.refresh(server, config());
         ChronoFlux.LOGGER.info("[ChronoFlux 时序流] Attached to server (window {} ticks, eval every {} ticks, aggregation {})",
             config().sampling.windowTicks, config().sampling.evaluateEveryTicks, config().aggregationMode());
@@ -149,6 +152,7 @@ public final class ChronoFluxRuntime {
         blockSteps = 1;
         entityAccumulator = 0.0;
         blockAccumulator = 0.0;
+        rebuildRedstoneEntityIds();
         if (server != null) {
             playerStates.clear();
             dayAccumulators.clear();
@@ -452,6 +456,48 @@ public final class ChronoFluxRuntime {
 
     public int entitySteps() {
         return entitySteps;
+    }
+
+    /** Steps for this entity; redstone repair moves selected entity types to the BLOCK domain. */
+    public int entitySteps(Entity entity) {
+        return redstoneFixApplies(entity) ? blockSteps : entitySteps;
+    }
+
+    public boolean redstoneFixApplies(Entity entity) {
+        if (!config().enabled || config().redstoneFix.mode == ChronoConfig.RedstoneFix.Mode.OFF) {
+            return false;
+        }
+        if (entity instanceof PlayerEntity) {
+            return false;
+        }
+        if (config().redstoneFix.mode == ChronoConfig.RedstoneFix.Mode.FORCE_UNIFY) {
+            return true;
+        }
+        return redstoneEntityIds.contains(Registries.ENTITY_TYPE.getId(entity.getType()).toString());
+    }
+
+    private void rebuildRedstoneEntityIds() {
+        redstoneEntityIds.clear();
+        for (String value : config().redstoneFix.entityTypes) {
+            String normalized = value.trim();
+            if (!normalized.contains(":")) {
+                normalized = "minecraft:" + normalized;
+            }
+            redstoneEntityIds.add(normalized);
+        }
+    }
+
+    public void setRedstoneFixMode(ChronoConfig.RedstoneFix.Mode mode) {
+        config().redstoneFix.mode = mode;
+        configManager.save();
+        rebuildRedstoneEntityIds();
+    }
+
+    public void setRedstoneFixEntityTypes(java.util.List<String> entityTypes) {
+        config().redstoneFix.entityTypes = new java.util.ArrayList<>(entityTypes);
+        config().redstoneFix.normalize();
+        configManager.save();
+        rebuildRedstoneEntityIds();
     }
 
     /** Whether the MOB domain may skip or repeat this entity's tick. */

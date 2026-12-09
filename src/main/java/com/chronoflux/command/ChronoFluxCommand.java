@@ -84,6 +84,41 @@ public final class ChronoFluxCommand {
                 return 1;
             }))
             .then(CommandManager.literal("actions").executes(context -> listActions(context.getSource())))
+            .then(CommandManager.literal("redstone")
+                .executes(context -> redstoneStatus(context.getSource()))
+                .then(CommandManager.literal("status").executes(context -> redstoneStatus(context.getSource())))
+                .then(CommandManager.literal("off").executes(context -> {
+                    runtime().setRedstoneFixMode(ChronoConfig.RedstoneFix.Mode.OFF);
+                    context.getSource().sendFeedback(() -> Text.literal(
+                        "高级：红石修复已关闭。").formatted(Formatting.GREEN), true);
+                    return 1;
+                }))
+                .then(CommandManager.literal("normal").executes(context -> {
+                    runtime().setRedstoneFixMode(ChronoConfig.RedstoneFix.Mode.NORMAL);
+                    context.getSource().sendFeedback(() -> Text.literal(
+                        "高级：红石修复 = 一般修复（列表内实体跟随方块速度）。").formatted(Formatting.GREEN), true);
+                    return 1;
+                }))
+                .then(CommandManager.literal("force").executes(context -> {
+                    runtime().setRedstoneFixMode(ChronoConfig.RedstoneFix.Mode.FORCE_UNIFY);
+                    context.getSource().sendFeedback(() -> Text.literal(
+                        "高级：红石修复 = 强制统一（所有非玩家实体跟随方块速度）。").formatted(Formatting.GREEN), true);
+                    return 1;
+                }))
+                .then(CommandManager.literal("list")
+                    .then(CommandManager.argument("ids", StringArgumentType.greedyString())
+                        .executes(context -> {
+                            String raw = StringArgumentType.getString(context, "ids");
+                            java.util.List<String> ids = new java.util.ArrayList<>();
+                            for (String part : raw.split("[,\\s]+")) {
+                                if (!part.isBlank()) ids.add(part.trim());
+                            }
+                            runtime().setRedstoneFixEntityTypes(ids);
+                            context.getSource().sendFeedback(() -> Text.literal(
+                                "高级：红石同步实体列表 = " + String.join(", ", runtime().config().redstoneFix.entityTypes))
+                                .formatted(Formatting.GREEN), true);
+                            return 1;
+                        }))))
             .then(CommandManager.literal("forceload")
                 .executes(context -> forceLoadStatus(context.getSource()))
                 .then(CommandManager.literal("status").executes(context -> forceLoadStatus(context.getSource())))
@@ -125,6 +160,16 @@ public final class ChronoFluxCommand {
                     .then(CommandManager.argument("code", StringArgumentType.greedyString())
                         .executes(context -> importCode(context.getSource(),
                             StringArgumentType.getString(context, "code")))))));
+    }
+
+    private static int redstoneStatus(ServerCommandSource source) {
+        ChronoFluxRuntime runtime = runtime();
+        ChronoConfig config = runtime.config();
+        source.sendFeedback(() -> Text.literal(
+                "高级 · 红石修复: " + config.redstoneFix.mode
+                    + " | 列表 " + String.join(", ", config.redstoneFix.entityTypes))
+            .formatted(Formatting.GOLD), false);
+        return 1;
     }
 
     private static int forceLoadStatus(ServerCommandSource source) {

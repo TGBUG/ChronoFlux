@@ -103,5 +103,10 @@
   "chronoflux.config.slots.open.button": "Manage slots…",
   "chronoflux.config.group.forceload": "Respawn force-load / 重生点强加载",
   "chronoflux.config.force_load_enabled": "Respawn force-load",
-  "chronoflux.config.force_load_radius": "Force-load radius (chunks)"
+  "chronoflux.config.force_load_radius": "Force-load radius (chunks)",
+  "chronoflux.action.eat": "Eating / drinking",
+  "chronoflux.action.craft": "Crafted items",
+  "chronoflux.config.group.redstone": "Redstone repair / 红石修复",
+  "chronoflux.config.redstone_mode": "Redstone repair mode",
+  "chronoflux.config.redstone_list": "Synced entity IDs"
 }

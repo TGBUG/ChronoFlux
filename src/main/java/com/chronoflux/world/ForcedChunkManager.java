@@ -10,6 +10,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.World;
 
@@ -82,7 +83,7 @@ public final class ForcedChunkManager {
                 }
                 int x = ChunkArea.unpackX(packed);
                 int z = ChunkArea.unpackZ(packed);
-                if (level.getForcedChunks().contains(packed)) {
+                if (level.getForcedChunks().contains(ChunkPos.toLong(x, z))) {
                     continue;
                 }
                 if (level.setChunkForced(x, z, true)) {

@@ -33,6 +33,10 @@ public final class ChronoFluxHooks {
         return runtime != null ? runtime.entitySteps() : 1;
     }
 
+    public static int entitySteps(net.minecraft.entity.Entity entity) {
+        return runtime != null ? runtime.entitySteps(entity) : 1;
+    }
+
     public static int randomTickSteps() {
         return runtime != null ? runtime.randomTickSteps() : 1;
     }
